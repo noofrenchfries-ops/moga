@@ -12,7 +12,7 @@ import { home as magic } from '../magic/art.js';
 import { home as ios } from '../ios/art.js';
 import { home } from '../space/art.js';
 
-const LIST = [['garden', ['สวนของ Moga', 'Moga’s garden'], meadow], ['space', ['อวกาศ', 'Space'], home], ['magic', ['แฟนตาซี', 'Fantasy'], magic], ['ios', ['สไตล์ iOS', 'iOS style'], ios]];
+const LIST = [['ios', ['สไตล์ iOS', 'iOS style'], ios], ['garden', ['สวนของ Moga', 'Moga’s garden'], meadow], ['space', ['อวกาศ', 'Space'], home], ['magic', ['แฟนตาซี', 'Fantasy'], magic]];
 function Look({ make, sky }) {
   const ref = useRef();
   useEffect(() => { const id = setTimeout(() => { const c = ref.current, w = 220, h = 110, k = h / 360 * 2, g = c.getContext('2d'); c.width = w * 2; c.height = h * 2; stage(360); g.setTransform(k, 0, 0, k, 0, 0); const s = make({ W: w / h * 360, k, time: sky, wide: make !== ios }); s.draw(g, 14, ['#ffa9c6', '#ffd95c', '#8dd2ff', '#d6adff', '#ffbb8a'].map((c, i) => ({ id: i, c, kind: i, p: 1 })), 0, 0); s.over?.(g, 14, 0, 0); }, 30); return () => clearTimeout(id); }, [sky]);

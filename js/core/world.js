@@ -1,12 +1,12 @@
 // โลกของแอป: garden (Moga), space (หุ่นยนต์หรือแมวนักบิน), magic (แม่มดหรือมังกรน้อย), ios (ผู้ช่วยแสงหรือมือถือน้อย) เพิ่มโลกใหม่: เพิ่มชื่อที่นี่ ทำโฟลเดอร์ของตัวเอง แล้วลงทะเบียนใน kit.js, skin.js, words.js
-const ALL = ['garden', 'space', 'magic', 'ios'], HERO = { space: ['robot', 'cat'], magic: ['witch', 'dragon'], ios: ['orb', 'phone'] };
+const ALL = ['garden', 'space', 'magic', 'ios'], FIRST = 'ios', HERO = { space: ['robot', 'cat'], magic: ['witch', 'dragon'], ios: ['orb', 'phone'] };
 /** ช่องในบัญชีที่เก็บตัวเอกและชื่อของแต่ละโลก */
 export const KEPT = { space: ['hero', 'friend'], magic: ['hero2', 'friend2'], ios: ['hero3', 'friend3'] };
 const load = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } }, save = (k, v) => { try { localStorage.setItem(k, v); } catch { /* ใช้ได้เฉพาะครั้งนี้ */ } };
-let now = load('moga.world', 'garden'); if (!ALL.includes(now)) now = 'garden';
+let now = load('moga.world', FIRST); if (!ALL.includes(now)) now = FIRST; // ยังไม่ได้เลือกธีม: เริ่มที่สไตล์ iOS
 export const world = () => now, away = () => now !== 'garden';
 const heard = []; export const onWorld = f => heard.push(f);
-export function setWorld(w) { if (!ALL.includes(w)) w = 'garden'; if (w === now) return; now = w; save('moga.world', w); heard.forEach(f => f()); }
+export function setWorld(w) { if (!ALL.includes(w)) w = FIRST; if (w === now) return; now = w; save('moga.world', w); heard.forEach(f => f()); }
 /* ตัวเอกของแต่ละโลก */
 const who = Object.fromEntries(Object.entries(HERO).map(([w, l]) => { const h = load(w === 'space' ? 'moga.hero' : 'moga.hero.' + w, l[0]); return [w, l.includes(h) ? h : l[0]]; }));
 export const hero = () => who[now];

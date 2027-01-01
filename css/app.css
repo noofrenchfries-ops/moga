@@ -942,3 +942,8 @@ dialog:not(.askd),.pick7 .head7{background:radial-gradient(70% 240px at 0 0,colo
 .acct .row17,.acct .ask17{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.acct .ask17 p{flex:1 1 260px;margin:0}.acct .ask17 small{display:block;color:var(--mute)}.acct .hint{margin-top:0}.waitpic{display:block;aspect-ratio:4/3;background:var(--soft);border-radius:inherit}
 @media(max-width:520px){.acct .btn{flex:1 1 100%}}
 .gate h1{justify-self:center;width:auto}.gate .see input{appearance:auto;border:0;box-shadow:none;background:none;padding:0;min-height:0}
+
+/* หน้าเข้าสู่ระบบ: สีเดียวกับไอคอนแอป */
+.gate{background:linear-gradient(160deg,#cfe0ff,#e3dcff 60%,#ffe3e6);color:#1b1d28}.gate .mark{justify-self:center;border-radius:22px;box-shadow:0 12px 26px -12px #3b3aa899}.gate form{box-shadow:0 24px 50px -30px #2f4fb088}
+.gate h1 small,.gate p,.gate label{color:#555a6c}.gate .say{color:#b3264e}.gate input:not([type=checkbox]){color:#1b1d28;background:#f4f6fb;border-color:#d9deea}.gate input:focus-visible{outline-color:#7fb0f7}.gate .see input{accent-color:#0a68dc}.gate .btn:not(.soft,.danger,.dim,:disabled){background:#0a68dc;color:#fff}.gate .link{color:#0a68dc}
+.gate{color-scheme:light}#app .gate h1{background:none;-webkit-text-fill-color:currentColor;color:#1b1d28}#app .gate .btn:not(.soft,.danger,.dim,:disabled){background:#0a68dc;color:#fff}
