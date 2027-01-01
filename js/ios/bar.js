@@ -1,10 +1,11 @@
 // สองข้างของแบนเนอร์สไตล์ iOS: ปุ่มเพิ่มท้ายแถว ทางลัดเมื่อยังมีของน้อย และการ์ดสรุปฝั่งขวา
-import { html, U, lang } from '../core/i18n.js';
+import { html, U, lang, tr } from '../core/i18n.js';
 import { S, all, sortTasks } from '../core/store.js';
 import { weekOf } from '../core/habits.js';
 import { nowTime, parse, fmtName, fmtMonth } from '../core/dates.js';
 import { openOn, doneFor, zoomTo } from '../core/days.js';
 import { holidaysIn } from '../core/holidays.js';
+import { marksIn, isSub, markName } from '../core/marks.js';
 import { goalsOf } from '../core/vision.js';
 import { year } from '../core/journey.js';
 import { plan, paidTx, sums, baht, monthOf } from '../core/money.js';
@@ -33,7 +34,7 @@ const date = d => [L('วันที่', 'Day'), +d.slice(8), fmtMonth(d)];
 const SUM = {
   tasks: d => { const t = sortTasks(openOn(d), 'due').filter(x => x.time && (d !== S.day || x.time >= nowTime())).sort((a, b) => a.time < b.time ? -1 : 1)[0]; return t ? [d === S.day ? L('ต่อไป', 'Up next') : L('เรื่องแรก', 'First up'), t.time, t.title] : date(d); },
   week: d => { const w = weekOf(d), n = w.reduce((a, x) => a + doneFor(x).length, 0), now = w.includes(S.day); return n ? [now ? L('สัปดาห์นี้', 'This week') : L('สัปดาห์นั้น', 'That week'), n, L('เรื่องเสร็จแล้ว', 'done')] : [now ? L('สัปดาห์นี้', 'This week') : L('สัปดาห์', 'Week'), `${+w[0].slice(8)}–${+w[6].slice(8)}`, fmtMonth(w[6])]; },
-  month: d => { const h = holidaysIn(d.slice(0, 7)).find(x => x.d >= S.day); return h ? [h.d === S.day ? L('วันนี้วันหยุด', 'Holiday today') : L('วันหยุดถัดไป', 'Next holiday'), +h.d.slice(8), h.name] : [L('เดือนที่', 'Month'), +d.slice(5, 7), fmtMonth(d)]; },
+  month: d => { const h = [...holidaysIn(d.slice(0, 7)), ...marksIn(d.slice(0, 7)).filter(r => !isSub(r.x)).map(r => ({ d: r.at < S.day && (r.x.to || r.x.from) >= S.day ? S.day : r.at, name: tr(markName(r.x)) }))].sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0).find(x => x.d >= S.day); return h ? [h.d === S.day ? L('วันนี้วันหยุด', 'Holiday today') : L('วันหยุดถัดไป', 'Next holiday'), +h.d.slice(8), h.name] : [L('เดือนที่', 'Month'), +d.slice(5, 7), fmtMonth(d)]; },
   year: d => { const y = d.slice(0, 4), a = parse(y + '-01-01'), n = Math.round((parse(S.day) - a) / 864e5) + 1, all = Math.round((parse(`${+y + 1}-01-01`) - a) / 864e5); return y === S.day.slice(0, 4) ? [L('วันนี้วันที่', 'Today is day'), n, L(`จาก ${all} วันของปี ${y}`, `of ${all} in ${y}`)] : [L('ปี', 'Year'), y, L('สิบสองเดือน', 'Twelve months')]; },
   vision: () => { const y = year(), l = goalsOf(y), w = l.filter(g => g.achievedAt).length; return l.length ? [L(`ปี ${y}`, `${y}`), l.length, w ? L(`เป้าหมาย สำเร็จแล้ว ${w}`, `goals, ${w} reached`) : L('เป้าหมาย', 'goals')] : [L(`ปี ${y}`, `${y}`), '✨', L('เริ่มจากหนึ่งเรื่อง', 'Start with one')]; },
   ideas: () => { const n = all('ideas').length; return [L('เก็บไว้แล้ว', 'Kept'), n || '💡', n ? L('โน้ต', 'notes') : L('จดอะไรก็ได้', 'Anything goes')]; },

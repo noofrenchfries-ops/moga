@@ -1,3 +1,4 @@
+import { SoonSubs, subsSoon } from './components/marks.js';
 import { world } from './core/world.js';
 import { sb, session, ownPhotos } from './core/cloud.js';
 import { Login } from './views/login.js';
@@ -64,10 +65,10 @@ function Sidebar() {
     <button class="mini-lv" aria-current=${here('garden')} aria-label="Moga’s home, level ${lv.level}" onClick=${() => nav('garden')}><${Me} /><span><b>${lang() === 'th' ? `บ้านของ ${S.profile.buddy}` : `${S.profile.buddy}’s home`}</b><small>Level ${lv.level}</small></span><i class="bar"><b style="width:${lv.pct}%"></b></i></button><${SaveState} /></nav>`;
 }
 function Bell() {
-  const r = reminders(), bills = billsSoon(), soon = r.today.filter(t => t.time), n = bills.length + soon.length;
+  const r = reminders(), bills = billsSoon(), subs = subsSoon(), soon = r.today.filter(t => t.time), n = bills.length + subs.length + soon.length;
   const part = (name, list) => list.length > 0 && html`<h3>${name}</h3><ul>${list.map(t => html`<li key=${t.id}><${FlowerCheck} task=${t} /><button class="body" onClick=${() => openTask(t.id)}><b><${U} t=${t.title} /></b><span class="meta"><${DueTag} t=${t} /></span></button></li>`)}</ul>`;
   return html`<div class="bell"><button class="icon" aria-label="What is near, ${pl(bills.length, 'payment')}, ${pl(soon.length, 'thing')} with a time" aria-expanded=${S.ui.bell} onClick=${() => setUI({ bell: !S.ui.bell, find: '', look: '' })}><${Icon} n="bell" s=${22} />${n > 0 && html`<em class=${bills.some(b => b.date < S.day) ? 'late' : ''}>${n}</em>`}</button>
-    ${S.ui.bell && html`<div class="pop" role="dialog" aria-label="What is near">${bills.length > 0 && html`<h3>Payments</h3><${BillList} list=${bills} />`}${part('Today', r.today)}${part('Tomorrow', r.next)}${!n && !r.today.length && !r.next.length && html`<p class="hint">Nothing near. All calm here.</p>`}</div>`}</div>`;
+    ${S.ui.bell && html`<div class="pop" role="dialog" aria-label="What is near">${bills.length > 0 && html`<h3>Payments</h3><${BillList} list=${bills} />`}<${SoonSubs} list=${subs} />${part('Today', r.today)}${part('Tomorrow', r.next)}${!n && !r.today.length && !r.next.length && html`<p class="hint">Nothing near. All calm here.</p>`}</div>`}</div>`;
 }
 /** ค้นทั้งแอปจากช่องเดียว */
 function found(q) {

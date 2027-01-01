@@ -1,4 +1,5 @@
 // ทั้งปี: ปฏิทิน 12 เดือน เลขแดง = วันหยุด วงสี = ความรู้สึก จุดม่วง = มีเรื่องวางไว้
+import { offOn } from '../core/marks.js';
 import { html } from '../core/i18n.js';
 import { S, all } from '../core/store.js';
 import { zoomTo } from '../core/days.js';
@@ -15,7 +16,7 @@ function Plot({ m, done, ahead }) {
   const sum = [done.length && pl(done.length, 'flower'), ahead.length && `${ahead.length} planned`, off && pl(off, 'holiday')].filter(Boolean);
   return html`<li><button class="mplot ${now ? 'now' : ''}" aria-label="${`${name}: ${done.length} in bloom, ${ahead.length} planned`}" onClick=${() => zoomTo('month', now ? S.day : m + '-01')}>
     <span class="mh"><b>${name}</b><span aria-hidden="true">${done.slice(-3).map(t => html`<${Bud} key=${t.id} c=${S.categories[t.categoryId]?.color || 'rose'} />`)}</span></span>
-    <span class="nums" aria-hidden="true">${[1, 2, 3, 4, 5, 6, 0].map(d => html`<i>${DOW[d]}</i>`)}${dates.map((d, i) => { const k = MOODS[S.journal[d]?.mood]; return html`<span key=${d} class="${d === S.day ? 'tod' : ''} ${holiday(d) ? 'hol' : ''} ${plans.has(d) ? 'plan' : ''} ${k ? 'felt' : ''}" style="${k ? tint(k[1]) : ''}${i ? '' : `;grid-column:${lead + 1}`}">${i + 1}</span>`; })}</span>
+    <span class="nums" aria-hidden="true">${[1, 2, 3, 4, 5, 6, 0].map(d => html`<i>${DOW[d]}</i>`)}${dates.map((d, i) => { const k = MOODS[S.journal[d]?.mood]; return html`<span key=${d} class="${d === S.day ? 'tod' : ''} ${holiday(d) || offOn(d) ? 'hol' : ''} ${plans.has(d) ? 'plan' : ''} ${k ? 'felt' : ''}" style="${k ? tint(k[1]) : ''}${i ? '' : `;grid-column:${lead + 1}`}">${i + 1}</span>`; })}</span>
     <small>${sum.join(' · ') || 'Open sky'}</small></button></li>`;
 }
 export function Year() {

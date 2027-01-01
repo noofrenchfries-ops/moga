@@ -9,7 +9,9 @@ import { ROAD, seasonOf } from '../art/season.js';
 import { useCanvas } from '../components/canvas.js';
 import { iso, parse, addDays, fmtShort, fmtLong, fmtMonth, DOW, pl } from '../core/dates.js';
 import { billsOn, paidTx } from '../core/money.js';
-import { holiday, holidaysIn, holidayNote, WHO } from '../core/holidays.js';
+import { holiday } from '../core/holidays.js';
+import { marksOn, offOn, markName } from '../core/marks.js';
+import { MarkChip, MarkPill, AddMark, SpecialDays } from '../components/marks.js';
 import { tint } from '../core/config.js';
 import { onZone, startDrag } from '../core/dnd.js';
 import { world } from '../core/world.js';
@@ -43,7 +45,7 @@ function Day() {
   const kids = winsOf(d).length, a = 140 + sum * 70 + (done.length ? 40 : 0) + (skipped.length ? 40 : 0), b = 200 + habits().length * 72, fh = 180, gh = 270;
   const [left, right] = d > S.day ? ['', ''] : [[a + fh - b - gh, feel, good], [a - b - fh - gh, '', html`${feel}${good}`], [a + fh + gh - b, html`${feel}${good}`, '']].map(([n, l, r]) => [n * (n < 0 ? l ? 1 : 2.500 : r ? 1 : 2.500), l, r]).sort((x, y) => Math.abs(x[0]) - Math.abs(y[0]))[0].slice(1);
   return html`<${Banner} view="tasks" day=${d} /><div class="bcols"><div class="bcol"><section class="panel wants"><header><div><h2>${now ? 'To do today' : past ? 'The list of that day' : 'To do this day'}</h2>${sum > 0 && html`<p>${did ? `${did} of ${sum} done` : pl(sum, 'thing')}${skipped.length > 0 && html` · ${`${skipped.length} not done`}`}</p>`}</div>${now && open.length > 1 && html`<${PickButton} />`}</header>
-      ${hol && html`<span class="holpill"><${HolIcon} /><${U} t=${hol.name} /></span>`}<${PickOne} />
+      <div class="mkrow">${hol && html`<span class="holpill"><${HolIcon} /><${U} t=${hol.name} /></span>`}${marksOn(d).map(x => html`<${MarkPill} key=${x.id} x=${x} />`)}<${AddMark} day=${d} /></div><${PickOne} />
       ${plan.slots.length ? html`<${Agenda} day=${d} plan=${plan} />` : !done.length && !skipped.length && html`<p class="calm">${past ? 'A quiet day' : 'An open day'}</p>`}
       ${!past && html`<${AddRow} due=${d} />`}<${DayEnd} day=${d} done=${done} skipped=${skipped} /></section>
     ${left}</div><div class="bcol"><${HabitsWeek} key=${'h' + weekOf(d)[0]} day=${d} />${right}</div></div>
@@ -60,10 +62,6 @@ function Path({ week }) {
         ${show.map((t, j) => html`<g transform="translate(${(j - (show.length - 1) / 2) * gap} ${r + 31})" style=${tint(S.categories[t.categoryId]?.color)}>${t.status === 'done' ? html`<g transform="scale(.420)">${[0, 72, 144, 216, 288].map(k => html`<path d=${petal} transform="rotate(${k})" fill="var(--c)" />`)}<circle r="4" fill="#fff5d2" /></g>` : html`<circle r="3.600" class="seed7" />`}</g>`)}</g>`; })}
     ${i0 >= 0 && html`<${Moga} x=${at[i0][0] + 3} y=${at[i0][1] - r + 1} s=${wide ? .7 : .66} stay=${true} />`}</svg>`}</div>`;
 }
-function Holidays({ m }) {
-  const list = holidaysIn(m), note = holidayNote(m.slice(0, 4));
-  return (list.length > 0 || note) && html`<section class="hols"><h3><${HolIcon} />Holidays this month</h3>${list.length ? html`<ul>${list.map(h => html`<li key=${h.d} class="wd${parse(h.d).getDay()} ${h.d < S.day ? 'gone' : ''}"><button onClick=${() => zoomTo('today', h.d)}><i>${+h.d.slice(8)}<small>${DOW[parse(h.d).getDay()]}</small></i><span><b><${U} t=${h.name} /></b>${WHO[h.who] && html`<small>${WHO[h.who]}</small>`}</span></button></li>`)}</ul>` : html`<p>No holidays this month.</p>`}${note && html`<p>${note}</p>`}</section>`;
-}
 const Chip = ({ t, d }) => html`<button data-task=${t.id} class="chip ${t.status}" style=${tint(S.categories[t.categoryId]?.color)} title=${t.title} onPointerDown=${e => e.pointerType === 'mouse' && startDrag(e, t.id, t.title)} onClick=${() => openTask(t.id)}><${U} t=${t.title} /></button>`;
 const BillChip = ({ b, m, d }) => html`<button class="chip bill ${paidTx(b, m) ? 'done' : ''}" title="Payment: ${b.name}" onClick=${() => zoomTo('today', d)}>฿ <${U} t=${b.name} /></button>`;
 const things = d => [...sortTasks(openOn(d), 'due'), ...doneFor(d), ...skipFor(d)];
@@ -71,7 +69,7 @@ function Week() {
   const week = weekOf(S.ui.pick);
   return html`${world() === 'ios' ? html`<${Banner} view="week" day=${S.ui.pick} />` : html`<${Path} week=${week} />`}<div class="stack2"><section class="panel"><header><h2>What each day holds</h2></header><ol class="stops">${week.map(d => { const l = things(d), bills = billsOn(d); onZone(`day:${d}`, id => moveToDay(id, d));
       return html`<li key=${d} class="wd${parse(d).getDay()} ${d === S.day ? 'now' : ''}" data-zone="day:${d}" data-flat="1"><button class="stop" aria-label="Open ${fmtLong(d)}${holiday(d) ? `, ${holiday(d).name}` : ''}" onClick=${() => zoomTo('today', d)}><small>${DOW[parse(d).getDay()]}</small><b>${+d.slice(8)}</b>${holiday(d) && html`<i class="hol7" title=${holiday(d).name}><${HolIcon} /></i>`}${MOODS[S.journal[d]?.mood] && html`<i class="felt7"><${Face} m=${S.journal[d].mood} s=${18} /></i>`}</button>
-        <div class="holds">${l.map(t => html`<${Chip} key=${t.id} t=${t} />`)}${bills.map(x => html`<${BillChip} key=${x.b.id} ...${x} d=${d} />`)}${!l.length && !bills.length && html`<p>${d < S.day ? 'A quiet day' : 'Open sky'}</p>`}</div>
+        <div class="holds">${marksOn(d).map(x => html`<${MarkChip} key=${x.id} x=${x} />`)}${l.map(t => html`<${Chip} key=${t.id} t=${t} />`)}${bills.map(x => html`<${BillChip} key=${x.b.id} ...${x} d=${d} />`)}${!l.length && !bills.length && !marksOn(d).length && html`<p>${d < S.day ? 'A quiet day' : 'Open sky'}</p>`}</div>
         ${d >= S.day && html`<button class="icon" aria-label="Add something on ${fmtLong(d)}" onClick=${() => newTask({ due: d })}><${Icon} n="plus" /></button>`}</li>`; })}</ol></section></div>`;
 }
 
@@ -79,14 +77,14 @@ function Week() {
 function Month() {
   const { month } = S.ui, first = parse(month + '-01'), len = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate(), lead = (first.getDay() + 6) % 7, days = [...Array(len)].map((_, i) => `${month}-${String(i + 1).padStart(2, '0')}`);
   const felt = days.filter(colorOfDay).length, bloom = days.reduce((n, d) => n + doneFor(d).length, 0), good = days.reduce((n, d) => n + winsOf(d).length, 0);
-  const top = html`<${Banner} view="month" day=${month + '-01'} /><div class="swap5"><${Seg} label="Show the month as" value=${S.ui.album ? 'album' : 'plan'} options=${[['plan', 'Calendar', 'cal'], ['album', 'Pictures', 'image']]} on=${v => setUI({ album: v === 'album' })} /></div>`;
+  const top = html`<${Banner} view="month" day=${month + '-01'} /><div class="swap5"><${Seg} label="Show the month as" value=${S.ui.album ? 'album' : 'plan'} options=${[['plan', 'Calendar', 'cal'], ['album', 'Pictures', 'image']]} on=${v => setUI({ album: v === 'album' })} /><${AddMark} day=${month === S.day.slice(0, 7) ? S.day : month + '-01'} /></div>`;
   if (S.ui.album) return html`${top}<${Album} key=${month} days=${days} lead=${lead} />`;
-  return html`${top}<section class="map"><div class="plots">${[1, 2, 3, 4, 5, 6, 0].map(d => html`<b class="dow wd${d}">${DOW[d]}</b>`)}${days.map((d, i) => { const l = things(d), open = l.filter(t => t.status !== 'done' && t.status !== 'skip'), done = l.filter(t => t.status === 'done'), bills = billsOn(d).filter(x => !paidTx(x.b, x.m)), mood = S.journal[d]?.mood; onZone(`day:${d}`, id => moveToDay(id, d));
-    return html`<div key=${d} class="plot wd${parse(d).getDay()} ${mood ? 'felt' : ''} ${holiday(d) ? 'offday' : ''} ${d === S.day ? 'now' : ''} ${d > S.day ? 'ahead' : d < S.day ? 'past5' : ''}" style=${i ? '' : `grid-column:${lead + 1}`} data-zone="day:${d}" data-flat="1"><button class="num" aria-label="${fmtLong(d)}, ${done.length} in bloom, ${open.length} waiting${mood ? `, felt ${MOODS[mood][0].toLowerCase()}` : ''}${holiday(d) ? `, ${holiday(d).name}` : ''}" onClick=${() => zoomTo('today', d)}><span>${i + 1}</span>${holiday(d) && html`<i class="hflag" title=${holiday(d).name}><${HolIcon} /></i>`}${mood && html`<i class="face"><${Face} m=${mood} s=${20} /></i>`}${winsOf(d).length > 0 && html`<i class="spark" title="A good thing was caught here"></i>`}</button>
+  return html`${top}<section class="map"><div class="plots">${[1, 2, 3, 4, 5, 6, 0].map(d => html`<b class="dow wd${d}">${DOW[d]}</b>`)}${days.map((d, i) => { const l = things(d), open = l.filter(t => t.status !== 'done' && t.status !== 'skip'), done = l.filter(t => t.status === 'done'), bills = billsOn(d).filter(x => !paidTx(x.b, x.m)), mood = S.journal[d]?.mood, marks = marksOn(d); onZone(`day:${d}`, id => moveToDay(id, d));
+    return html`<div key=${d} class="plot wd${parse(d).getDay()} ${marks.length ? 'mk9' : ''} ${mood ? 'felt' : ''} ${holiday(d) || offOn(d) ? 'offday' : ''} ${offOn(d) ? 'mine9' : ''} ${d === S.day ? 'now' : ''} ${d > S.day ? 'ahead' : d < S.day ? 'past5' : ''}" style=${i ? '' : `grid-column:${lead + 1}`} data-zone="day:${d}" data-flat="1"><button class="num" aria-label="${fmtLong(d)}, ${done.length} in bloom, ${open.length} waiting${mood ? `, felt ${MOODS[mood][0].toLowerCase()}` : ''}${holiday(d) ? `, ${holiday(d).name}` : ''}${marks.map(x => `, ${markName(x)}`).join('')}" onClick=${() => zoomTo('today', d)}><span>${i + 1}</span>${holiday(d) && html`<i class="hflag" title=${holiday(d).name}><${HolIcon} /></i>`}${mood && html`<i class="face"><${Face} m=${mood} s=${20} /></i>`}${winsOf(d).length > 0 && html`<i class="spark" title="A good thing was caught here"></i>`}</button>
       ${done.length > 0 && html`<svg class="blooms" viewBox="0 0 ${Math.min(done.length, 5) * 22} 30" height="26" aria-hidden="true">${done.slice(0, 5).map((t, j) => html`<g transform="translate(${11 + j * 22} 15)" style=${tint(S.categories[t.categoryId]?.color)}>${[0, 72, 144, 216, 288].map(r => html`<path d=${petal} transform="rotate(${r})" fill="var(--c)" stroke="#fff" stroke-width="1.2" />`)}<circle r="3.6" fill="#fff5d2" /></g>`)}</svg>`}
-      <div class="chips">${open.slice(0, 2).map(t => html`<${Chip} key=${t.id} t=${t} />`)}${bills.slice(0, 1).map(x => html`<${BillChip} key=${x.b.id} ...${x} d=${d} />`)}${open.length > 2 && html`<button class="rest" onClick=${() => zoomTo('today', d)}>+${open.length - 2}</button>`}</div>
+      <div class="chips">${marks.slice(0, 2).map(x => html`<${MarkChip} key=${x.id} x=${x} />`)}${open.slice(0, 2).map(t => html`<${Chip} key=${t.id} t=${t} />`)}${bills.slice(0, 1).map(x => html`<${BillChip} key=${x.b.id} ...${x} d=${d} />`)}${open.length > 2 && html`<button class="rest" onClick=${() => zoomTo('today', d)}>+${open.length - 2}</button>`}</div>
       ${d === S.day && html`<svg class="me2" viewBox="-46 -52 92 58" aria-hidden="true"><${Snail} x=${0} y=${0} /></svg>`}</div>`; })}</div>
-    <footer><ul>${Object.entries(MOODS).map(([k, [n]]) => html`<li><${Face} m=${k} s=${20} />${n}</li>`)}</ul><p>${felt || bloom || good ? [bloom && `${pl(bloom, 'flower')} in bloom`, felt && `${pl(felt, 'day')} with a feeling`, good && `${pl(good, 'good thing')} caught`].filter(Boolean).join(' · ') : 'Tell Moga how a day feels and its little face appears here.'}</p></footer></section><${Holidays} m=${month} />`;
+    <footer><ul>${Object.entries(MOODS).map(([k, [n]]) => html`<li><${Face} m=${k} s=${20} />${n}</li>`)}</ul><p>${felt || bloom || good ? [bloom && `${pl(bloom, 'flower')} in bloom`, felt && `${pl(felt, 'day')} with a feeling`, good && `${pl(good, 'good thing')} caught`].filter(Boolean).join(' · ') : 'Tell Moga how a day feels and its little face appears here.'}</p></footer></section><${SpecialDays} m=${month} />`;
 }
 const VIEW = { list: Lists, today: Day, week: Week, month: Month, year: Year };
 /** ตะกร้า: วัน สัปดาห์ เดือน ปี ส่วน list คือหน้ารวมทุกเรื่อง เข้าจากลิงก์ ไม่มีแถบ */
