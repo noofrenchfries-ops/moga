@@ -1,12 +1,12 @@
-// กระดาษของข้อความบนบอร์ดความฝัน: 6 แบบ เปลี่ยนสีได้ทุกแบบ ตัวหนังสือ 3 แบบ
+// กระดาษของข้อความบนบอร์ดความฝัน: 7 แบบ เปลี่ยนสีได้ทุกแบบ ตัวหนังสือ 3 แบบ
 import { html, U } from '../core/i18n.js';
 import { tint } from '../core/config.js';
 
-export const PAPERS = { memo: 'Sticky', letter: 'Letter', torn: 'Torn', ticket: 'Ticket', dream: 'Dreamy', night: 'Starry' };
+export const PAPERS = { note: 'Notepad', memo: 'Sticky', letter: 'Letter', torn: 'Torn', ticket: 'Ticket', dream: 'Dreamy', night: 'Starry' };
 const FONTS = { plain: 'Plain', hand: 'Handwritten', book: 'Storybook' };
-/** ใบเก่าที่ยังไม่เคยเลือก: ข้อความยาวเป็นจดหมาย สั้นเป็นกระดาษแปะหมุด */
-export const lookOf = c => PAPERS[c.look] ? c.look : c.kind === 'quote' || (c.text || '').length > 70 ? 'letter' : 'memo';
-export const fontOf = c => FONTS[c.font] ? c.font : lookOf(c) === 'memo' ? 'hand' : 'plain';
+/** ใบเก่าที่ยังไม่เคยเลือก: ข้อความยาวเป็นกระดาษโน้ต สั้นเป็นกระดาษแปะหมุด */
+export const lookOf = c => PAPERS[c.look] ? c.look : c.kind === 'quote' || (c.text || '').length > 70 ? 'note' : 'memo';
+export const fontOf = c => FONTS[c.font] ? c.font : ['memo', 'note'].includes(lookOf(c)) ? 'hand' : 'plain';
 export const paperCls = c => `paper pp-${lookOf(c)} pf-${fontOf(c)}`;
 
 // ขอบฉีก: จุดเดิมทุกครั้ง ไม่ขยับเวลาวาดใหม่
@@ -16,6 +16,7 @@ const star = (x, y, r, o = 1) => html`<path d="M${x} ${y - r}Q${x} ${y} ${x + r}
 const Corner = ({ cls, children }) => html`<svg class="pdeco ${cls}" viewBox="0 0 60 60" aria-hidden="true">${children}</svg>`;
 const DECO = {
   memo: () => html`<svg class="ppin" viewBox="0 0 30 34" aria-hidden="true"><ellipse cx="18" cy="29" rx="8" ry="3" fill="#3a2a4a33" /><path d="M15 17v12" stroke="#8d8798" stroke-width="2.200" stroke-linecap="round" /><circle cx="15" cy="12" r="9.500" class="pc" /><circle cx="11.800" cy="8.600" r="2.800" fill="#fff" opacity=".75" /></svg>`,
+  note: () => html`<i class="ptape"></i>`,
   letter: () => html`<i class="ptape"></i><svg class="pquote" viewBox="0 0 44 32" aria-hidden="true"><path d="M18 3C8 7 3 14 3 21a7.500 7.500 0 1 0 8-7.500C11.500 10 14 7 18.500 5zM40 3C30 7 25 14 25 21a7.500 7.500 0 1 0 8-7.500C33.500 10 36 7 40.500 5z" /></svg>`,
   torn: () => html`<i class="ptape"></i>`,
   ticket: () => html`<${Corner} cls="ptr">${star(38, 22, 11)}${star(20, 14, 5, .7)}</${Corner}><${Corner} cls="pbl">${star(22, 38, 11)}${star(40, 46, 5, .7)}</${Corner}>`,
