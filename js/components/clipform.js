@@ -1,0 +1,54 @@
+// หน้าต่างของคอนเทนต์: คลิป (สคริปต์ แคปชัน แฮชแท็ก ลิงก์) และช่อง
+import { html, U } from '../core/i18n.js';
+import { useState, useRef } from '../vendor/preact.js';
+import { S, setUI, toast } from '../core/store.js';
+import { STEPS, stageOf, postedIn, setUp, moveClip, hueOf, APPS, HUES, channels, chanOf, kinds, saveClip, removeClip, saveChannel, removeChannel, fullCaption } from '../core/clips.js';
+import { fmtMonth, fmtShort } from '../core/dates.js';
+import { tint } from '../core/config.js';
+import { linkIn } from '../core/vision.js';
+import { Form, Foot, Swatches, open } from './modals.js';
+import { Dialog } from './ui.js';
+import { Select, DatePick, Hints, dot } from './pop.js';
+import { Icon } from './icons.js';
+
+const shut = () => setUI({ modal: null });
+export async function copyText(text, box) {
+  try { await navigator.clipboard.writeText(text); } catch { const t = document.createElement('textarea'); t.value = text; (box || document.body).append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); if (!ok) return toast('Could not copy here'); }
+  toast('Copied');
+}
+/** ปิดด้วย X, Esc หรือแตะข้างนอก = เก็บให้เอง สคริปต์ที่พิมพ์ไว้จะไม่หาย */
+export function ClipForm({ id, ch = '', stage = 'idea', plan = '', title = '', script = '', idea = '' }) {
+  const old = S.clips[id], one = channels().length === 1 ? channels()[0].id : '', first = old ? { ...old, stage: stageOf(old) } : { title, ch: ch || one, kind: '', stage, script, caption: '', tags: S.channels[ch || one]?.tags || '', link: '', plan, posted: '', up: {}, idea }, [x, setX] = useState({ ...first }), [miss, setMiss] = useState(false), box = useRef(), set = p => { setMiss(false); setX(v => ({ ...v, ...p })); };
+  const c = S.channels[x.ch], some = [x.title, x.script, x.caption].find(t => t.trim()), dirty = JSON.stringify(x) !== JSON.stringify(first), href = linkIn(x.link);
+  const keep = () => { saveClip({ ...x, title: x.title.trim() || some.trim().split('\n')[0].slice(0, 80), kind: x.kind.trim(), tags: x.tags.trim(), link: x.link.trim() }, id); shut(); };
+  const close = () => { if (dirty && some) keep(); else shut(); }, send = e => { e.preventDefault(); if (some) return keep(); setMiss(true); document.getElementById('c-title').focus(); };
+  const pick = v => { const was = S.channels[x.ch]?.tags || ''; set({ ch: v, ...((!x.tags.trim() || x.tags.trim() === was.trim()) && { tags: S.channels[v]?.tags || '' }) }); };
+  return html`<${Dialog} label=${old ? 'Edit clip' : 'New clip'} cls="card clipd" close=${close}><form noValidate onSubmit=${send} ref=${box}><header><h2>${old ? 'Edit clip' : 'New clip'}</h2><button type="button" class="icon" aria-label="Close" onClick=${close}><${Icon} n="x" /></button></header>${miss && html`<p class="hint warn" role="alert">Something is still empty. Fill it in first.</p>`}
+    <div class="clipf"><div><label>What is the clip about<input id="c-title" autofocus=${!old} maxlength="140" autocomplete="off" placeholder="e.g. A tissue holder worth having" value=${x.title} onInput=${e => set({ title: e.target.value })} /></label>
+        <label>Channel<${Select} id="c-ch" cls="field" label="Channel" empty="No channel yet" value=${c ? x.ch : ''} options=${channels().map(v => [v.id, html`<${U} t=${v.name} />`, dot(v.color), v.name])} on=${pick} /></label>
+        <label>Where it is now<${Select} id="c-stage" cls="field" label="Where it is now" value=${x.stage} options=${STEPS.map(([k, n, i]) => [k, n, html`<${Icon} n=${i} s=${17} />`])} on=${stage => set({ stage })} /></label>
+        ${x.stage === 'posted' ? html`<label>Posted on<${DatePick} id="c-posted" label="Posted on" need=${true} value=${x.posted || S.day} on=${posted => set({ posted })} /></label>` : html`<label>Plan to post on<${DatePick} id="c-plan" label="Plan to post on" none="No date" value=${x.plan} on=${plan => set({ plan })} /></label>`}
+        <label>Style of clip (optional)<input id="c-kind" maxlength="40" autocomplete="off" placeholder="e.g. Review, tips, story" value=${x.kind} onInput=${e => set({ kind: e.target.value })} /></label><${Hints} list=${kinds()} value=${x.kind} on=${kind => set({ kind })} />
+        ${x.stage === 'posted' && html`<label>Link to the clip<input id="c-link" type="url" inputmode="url" maxlength="600" autocomplete="off" placeholder="https://" value=${x.link} onInput=${e => set({ link: e.target.value })} /></label>${href && html`<a class="link" href=${href} target="_blank" rel="noopener noreferrer">Open the clip</a>`}`}</div>
+      <div><label>Script or notes<textarea id="c-script" rows="7" maxlength="12000" placeholder="Opening line, what to say, shots to take" value=${x.script} onInput=${e => set({ script: e.target.value })}></textarea></label>
+        <label>Caption<textarea id="c-cap" rows="4" maxlength="5000" value=${x.caption} onInput=${e => set({ caption: e.target.value })}></textarea></label>
+        <label>Hashtags<textarea id="c-tags" rows="2" maxlength="1000" placeholder="#example" value=${x.tags} onInput=${e => set({ tags: e.target.value })}></textarea></label>
+        <button type="button" class="btn soft copy10" disabled=${!fullCaption(x)} onClick=${() => copyText(fullCaption(x), box.current)}><${Icon} n="copy" s=${17} />Copy caption and hashtags</button></div></div>
+    <${Foot} del=${old && (() => removeClip(id))} ok=${some} label=${old ? 'Save' : 'Add'} /></form></${Dialog}>`;
+}
+export function ChannelForm({ id }) {
+  const old = S.channels[id], [x, setX] = useState(() => ({ name: '', apps: [], tags: '', color: HUES[channels().length % HUES.length], ...old })), set = p => setX(v => ({ ...v, ...p })), ok = x.name.trim();
+  return html`<${Form} title=${old ? 'Edit channel' : 'A new channel'} submit=${() => { if (!ok) return false; const c = saveChannel({ name: ok, apps: APPS.filter(a => x.apps.includes(a)), tags: x.tags.trim(), color: x.color }, id); if (!old) setUI({ chan: c.id }); }}><label>Channel name<input id="h-name" autofocus maxlength="60" autocomplete="off" placeholder="e.g. My review corner" value=${x.name} onInput=${e => set({ name: e.target.value })} /></label>
+    <div class="fl">Where it is posted<div class="when">${APPS.map(a => html`<button type="button" key=${a} class="pill ${x.apps.includes(a) ? 'on' : ''}" aria-pressed=${x.apps.includes(a)} onClick=${() => set({ apps: x.apps.includes(a) ? x.apps.filter(v => v !== a) : [...x.apps, a] })}><${U} t=${a} /></button>`)}</div></div>
+    <label>Hashtags it always uses<textarea id="h-tags" rows="2" maxlength="1000" placeholder="Filled in for every new clip" value=${x.tags} onInput=${e => set({ tags: e.target.value })}></textarea></label><${Swatches} value=${x.color} on=${color => set({ color })} />
+    <${Foot} del=${old && (() => { if (S.ui.chan === id) setUI({ chan: '' }); removeChannel(id); })} ok=${ok} label=${old ? 'Save' : 'Add'} /></${Form}>`;
+}
+/** คลังคลิปที่โพสต์แล้ว: ดูย้อนหลังรายเดือน แยกช่องได้ */
+export function Archive({ ch = '' }) {
+  const [on, setOn] = useState(ch), [m, setM] = useState(''), every = postedIn(on), months = [...new Set(every.map(c => c.posted.slice(0, 7)))], at = months.includes(m) ? m : '', box = useRef(), link = c => linkIn(c.link || '');
+  return html`<${Dialog} label="Clip archive" cls="card jobw arch10" close=${shut}><div ref=${box}><header><div><h2>Clip archive</h2><p>${every.length ? `${every.length} clips posted` : 'Nothing posted yet'}</p></div><button class="icon" aria-label="Close" onClick=${shut}><${Icon} n="x" /></button></header>
+    <div class="mon9"><${Select} id="ar-ch" label="Channel" empty="All channels" value=${on} options=${channels().map(v => [v.id, html`<${U} t=${v.name} />`, dot(v.color), v.name])} on=${setOn} />${months.length > 1 && html`<${Select} id="ar-m" label="Month" empty="All months" value=${at} options=${months.map(x => [x, fmtMonth(x + '-01')])} on=${setM} />`}</div>
+    ${every.length ? html`<div class="arl10">${(at ? [at] : months).map(x => { const l = every.filter(c => c.posted.startsWith(x)); return html`<section key=${x}><h3>${fmtMonth(x + '-01')}<small>${`${l.length} clips posted`}</small></h3><ul>${l.map(c => { const v = chanOf(c), apps = v?.apps || []; return html`<li key=${c.id} style=${tint(hueOf(c))}><button class="body" onClick=${() => open('clip', { id: c.id })}><b><${U} t=${c.title} /></b><small>${v && html`<em><${U} t=${v.name} /></em>`}<span>${fmtShort(c.posted)}</span></small></button>
+        <span class="act10">${link(c) && html`<a class="icon" href=${link(c)} target="_blank" rel="noopener noreferrer" aria-label="Open the clip" title="Open the clip"><${Icon} n="next" s=${17} /></a>`}${fullCaption(c) && html`<button class="icon" aria-label="Copy caption and hashtags" title="Copy caption and hashtags" onClick=${() => copyText(fullCaption(c), box.current)}><${Icon} n="copy" s=${17} /></button>`}<button class="link" onClick=${() => moveClip(c.id, 'ready')}>Undo posted</button></span>
+        ${apps.length > 1 && html`<div class="ups10" role="group" aria-label="Posted where">${apps.map(a => html`<button key=${a} role="checkbox" aria-checked=${!!c.up?.[a]} onClick=${() => setUp(c, a)}>${c.up?.[a] && html`<${Icon} n="check" s=${14} />`}<${U} t=${a} /></button>`)}</div>`}</li>`; })}</ul></section>`; })}</div>` : html`<p class="hint">Clips you tick as posted are kept here</p>`}</div></${Dialog}>`;
+}
