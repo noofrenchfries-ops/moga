@@ -21,6 +21,7 @@ import { year as visionYear } from '../core/journey.js';
 import { WorkForm, Leave, ProjectForm, JobForm, JobCard, DoneWork } from './workform.js';
 import { MarkForm } from './marks.js';
 import { Proud } from './pride.js';
+import { PaperPick, PaperView, lookOf, fontOf } from './papers.js';
 import { Breath } from './breath.js';
 import { DebtForm, SalaryForm } from './debtform.js';
 import { ClipForm, ChannelForm, Archive } from './clipform.js';
@@ -129,11 +130,11 @@ function Goal({ id, year = visionYear(), name = '', idea = '', why = '', pick, t
     <${Swatches} value=${x.color} on=${color => set({ color })} /><${Foot} del=${old && (() => removeGoal(id))} ok=${x.name.trim()} label=${old ? 'Save' : 'Plant goal'} /></${Form}>`;
 }
 function Card({ id, at, kind = 'note' }) {
-  const old = S.cards[id], [x, setX] = useState({ kind, text: '', by: '', color: 'butter', rot: 0, ...at, ...old }), set = p => setX({ ...x, ...p }), photo = x.kind === 'photo', words = !photo && x.kind !== 'sticker', from = !!old?.by, ok = !words || x.text.trim();
-  return html`<${Form} title=${words ? old ? 'Edit text' : 'New text' : `Edit ${x.kind}`} submit=${() => ok ? void saveCard({ ...x, text: x.text.trim(), by: x.by.trim() }) : false}>
-    ${x.kind === 'sticker' ? html`<div class="one"><${Sticker} id=${x.sticker} /></div>` : html`<label>${photo ? 'Caption' : 'Text'}<textarea id="c-text" autofocus rows=${photo ? 2 : 4} maxlength="600" value=${x.text} onInput=${e => set({ text: e.target.value })}></textarea></label>`}
-    ${words && from && html`<label>From (optional)<input id="c-by" maxlength="60" autocomplete="off" placeholder="Who said it" value=${x.by} onInput=${e => set({ by: e.target.value })} /></label>`}
-    ${words && html`<${Swatches} value=${x.color} on=${color => set({ color })} />`}
+  const old = S.cards[id], [x, setX] = useState({ kind, text: '', by: '', color: 'butter', rot: 0, ...at, ...old }), set = p => setX({ ...x, ...p }), photo = x.kind === 'photo', words = !photo && x.kind !== 'sticker', ok = !words || x.text.trim();
+  return html`<${Form} title=${words ? old ? 'Edit text' : 'New text' : `Edit ${x.kind}`} submit=${() => ok ? void saveCard({ ...x, text: x.text.trim(), by: x.by.trim(), ...(words && { look: lookOf(x), font: fontOf(x) }) }) : false}>
+    ${words && html`<${PaperView} c=${x} />`}${x.kind === 'sticker' ? html`<div class="one"><${Sticker} id=${x.sticker} /></div>` : html`<label>${photo ? 'Caption' : 'Text'}<textarea id="c-text" autofocus rows=${photo ? 2 : 3} maxlength="600" value=${x.text} onInput=${e => set({ text: e.target.value })}></textarea></label>`}
+    ${words && html`<label>From (optional)<input id="c-by" maxlength="60" autocomplete="off" placeholder="Who said it" value=${x.by} onInput=${e => set({ by: e.target.value })} /></label>`}
+    ${words && html`<${PaperPick} c=${x} set=${set} /><${Swatches} value=${x.color} on=${color => set({ color })} />`}
     ${old && html`<label>Tilt<input id="c-rot" type="range" min="-15" max="15" value=${x.rot || 0} onInput=${e => set({ rot: +e.target.value })} /></label>`}
     <${Foot} del=${old && (() => removeCard(id))} ok=${ok} label=${old ? 'Save' : 'Pin it'} /></${Form}>`;
 }

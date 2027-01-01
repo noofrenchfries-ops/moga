@@ -2,7 +2,7 @@
 // สิ่งที่ผู้ใช้พิมพ์เองให้ครอบด้วย <${U} t=${...} /> จะไม่ถูกแปล
 import { h, htm } from '../vendor/preact.js';
 import { TH, RULES } from './th.js';
-import { away, onWorld } from './world.js';
+import { away, world, onWorld } from './world.js';
 import { spaced, ungreen, homeOf } from './words.js';
 
 let now = 'th';
@@ -44,7 +44,8 @@ function hsp(type, props, ...kids) {
   if (typeof type === 'string' && props) for (const k of INK) { const c = props[k]; if (typeof c === 'string' && c.startsWith('light-dark')) props = { ...props, [k]: c.replace(/#[0-9a-f]{6}/gi, ungreen) }; else if (c && c[0] === '#') { const n = ungreen(c); if (n !== c) props = { ...props, [k]: n }; } }
   return hth(type, props, ...kids);
 }
-const by = { en: htm.bind(h), th: htm.bind(hth), space: htm.bind(hsp) };
-export const html = (...a) => by[away() ? 'space' : now](...a);
+// htm จำส่วนที่ไม่มีตัวแปรไว้ต่อหนึ่งฟังก์ชัน จึงแยกคนละตัวต่อธีมและภาษา ไม่งั้นคำของธีมก่อนหน้าจะค้าง
+const by = {};
+export const html = (...a) => { const k = away() ? world() + now : now; return (by[k] ??= htm.bind(away() ? (...x) => hsp(...x) : now === 'en' ? h : hth))(...a); };
 /** ข้อความของผู้ใช้ ไม่แปล */
 export const U = ({ t }) => t;

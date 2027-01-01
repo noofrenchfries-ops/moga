@@ -7,6 +7,7 @@ import { cardsOf } from '../core/journey.js';
 import { tint } from '../core/config.js';
 import { Snail, petal } from './ui.js';
 import { open } from './modals.js';
+import { Paper, lookOf, paperCls } from './papers.js';
 
 const face = (y = 0) => html`<circle cx="-7" cy=${y} r="2.2" fill="#5b4a5e" /><circle cx="7" cy=${y} r="2.2" fill="#5b4a5e" /><path d="M-3 ${y + 4}q3 3 6 0" stroke="#5b4a5e" stroke-width="1.8" fill="none" stroke-linecap="round" /><circle cx="-12" cy=${y + 4} r="2.6" fill="#ffa6b4" /><circle cx="12" cy=${y + 4} r="2.6" fill="#ffa6b4" />`;
 export const STICKERS = {
@@ -29,12 +30,12 @@ export function Photo({ id, alt }) {
   const [, again] = useState(0), src = photoSrc(id, () => again(n => n + 1));
   return src ? html`<img src=${src} alt=${alt} draggable="false" />` : html`<span class="waitpic" role="img" aria-label=${alt}></span>`;
 }
-const Body = ({ c }) => paper(c) ? html`<div class="txt">${c.text && html`<p><${U} t=${c.text} /></p>`}${c.by && html`<small>${c.by}</small>`}</div>` : c.kind === 'sticker' ? html`<${Sticker} id=${c.sticker} />` : html`${c.asset && html`<${Photo} id=${c.asset} alt=${c.text || 'Vision photo'} />`}${c.text && html`<p><${U} t=${c.text} /></p>`}${c.by && html`<small>${c.by}</small>`}`;
+const Body = ({ c }) => paper(c) ? html`<${Paper} k=${lookOf(c)} /><div class="txt">${c.text && html`<p><${U} t=${c.text} /></p>`}${c.by && html`<small>${c.by}</small>`}</div>` : c.kind === 'sticker' ? html`<${Sticker} id=${c.sticker} />` : html`${c.asset && html`<${Photo} id=${c.asset} alt=${c.text || 'Vision photo'} />`}${c.text && html`<p><${U} t=${c.text} /></p>`}${c.by && html`<small>${c.by}</small>`}`;
 const label = c => c.kind === 'sticker' ? `${STICKERS[c.sticker]?.[0]} sticker` : `${{ photo: 'Photo', quote: 'Quote' }[c.kind] || 'Note'}${c.text ? `: ${c.text}` : ''}`;
 
 // ตัวหนังสือใหญ่ที่สุดเท่าที่ลงกระดาษพอดีโดยไม่ตัดกลางคำ ถ้าเล็กสุดแล้วยังไม่พอ กระดาษจะสูงขึ้นเอง
 const fit = n => {
-  const h = +n.dataset.h, key = `${h}|${n.style.width}|${n.textContent}`;
+  const h = +n.dataset.h, key = `${h}|${n.style.width}|${n.className.replace(/ (up|fitting)\b/g, '')}|${n.textContent}`;
   if (n.fitKey !== key) {
     const t = n.querySelector('.txt'), ok = f => { n.style.fontSize = `${f}px`; return n.offsetHeight <= h + 1 && t.scrollWidth <= t.clientWidth; };
     n.classList.add('fitting');
@@ -57,7 +58,8 @@ export function Board({ y }) {
   const measure = () => { if (!wide || !ref.current) return; const ends = [...ref.current.querySelectorAll('.pin')].map(keepIn); if (live) return; const m = Math.max(cards.length ? 560 : 260, ...ends.map(v => Math.round(v) + 36)); if (Math.abs(m - tall) > 1) setTall(m); };
   const fitAll = () => { if (wide) ref.current?.querySelectorAll('.pin[data-h]').forEach(fit); };
   useLayoutEffect(() => { fitAll(); measure(); });
-  useEffect(() => { let on = true; document.fonts?.ready.then(() => { if (!on) return; ref.current?.querySelectorAll('.pin[data-h]').forEach(n => { n.fitKey = ''; }); fitAll(); measure(); }); return () => { on = false; }; }, [wide]);
+  const again = useRef(); again.current = () => { ref.current?.querySelectorAll('.pin[data-h]').forEach(n => { n.fitKey = ''; }); fitAll(); measure(); };
+  useEffect(() => { const run = () => ref.current && again.current(); document.fonts?.ready.then(run); document.fonts?.addEventListener?.('loadingdone', run); return () => document.fonts?.removeEventListener?.('loadingdone', run); }, []); // ฟอนต์ลายมือมาทีหลัง วัดขนาดใหม่
   const start = (e, c, size) => {
     if (e.button) return;
     e.stopPropagation(); if (size) e.preventDefault();
@@ -84,7 +86,7 @@ export function Board({ y }) {
   const drop = e => { e.preventDefault(); setOver(false); const f = [...(e.dataTransfer?.files || [])]; if (f.length && canUpload()) addPhotos(f, () => spot(y)); };
   return html`<div ref=${ref} class="board2 ${wide ? 'free' : ''} ${over ? 'over' : ''}" style=${wide ? `height:${tall}px` : ''} onDragOver=${e => { if (canUpload()) { e.preventDefault(); setOver(true); } }} onDragLeave=${() => setOver(false)} onDrop=${drop} onLoadCapture=${measure}>
     ${!cards.length && html`<p class="none">An empty sky for your ${y}. Add a picture, some words or a sticker, then drag them anywhere.</p>`}
-    ${wide ? cards.map(c => html`<div key=${c.id} class="pin ${c.kind} ${c.sticker ? `stk-${c.sticker}` : ''} ${live?.id === c.id ? 'up' : ''}" style="${tint(c.color)};left:${c.x * k}px;top:${c.y * k}px;width:${c.w * k}px;rotate:${c.rot || 0}deg;z-index:${rank.get(c.id)};font-size:${Math.max(13, Math.min(26, c.w * k / 13.5))}px${paper(c) && c.h ? `;min-height:${c.h * k}px` : ''}" data-h=${paper(c) && c.h ? c.h * k : undefined}
+    ${wide ? cards.map(c => html`<div key=${c.id} class="pin ${c.kind} ${paper(c) ? paperCls(c) : ''} ${c.sticker ? `stk-${c.sticker}` : ''} ${live?.id === c.id ? 'up' : ''}" style="${tint(c.color)};left:${c.x * k}px;top:${c.y * k}px;width:${c.w * k}px;rotate:${c.rot || 0}deg;z-index:${rank.get(c.id)};font-size:${Math.max(13, Math.min(26, c.w * k / 13.5))}px${paper(c) && c.h ? `;min-height:${c.h * k}px` : ''}" data-h=${paper(c) && c.h ? c.h * k : undefined}
         role="button" tabindex="0" aria-label="${label(c)}. Arrow keys move it, Shift and arrow keys resize it, Enter edits it." onPointerDown=${e => start(e, c)} onKeyDown=${e => keys(e, c)}><${Body} c=${c} /><i class="size" onPointerDown=${e => start(e, c, true)} title="Drag to resize"></i></div>`)
-    : html`<ul class="wall">${cards.filter(c => c.kind !== 'sticker').map(c => html`<li key=${c.id} class=${c.kind} style=${tint(c.color)}><button aria-label="Edit ${label(c)}" onClick=${() => open('card', { id: c.id })}><${Body} c=${c} /></button></li>`)}</ul>`}</div>`;
+    : html`<ul class="wall">${cards.filter(c => c.kind !== 'sticker').map(c => html`<li key=${c.id} class="${c.kind} ${paper(c) ? paperCls(c) : ''}" style=${tint(c.color)}><button aria-label="Edit ${label(c)}" onClick=${() => open('card', { id: c.id })}><${Body} c=${c} /></button></li>`)}</ul>`}</div>`;
 }
