@@ -1,20 +1,23 @@
 // ฉากหัวหน้าเพจ: แต่ละหน้าวาดจากข้อมูลจริง และกดเล่นได้
 import { skin } from '../core/skin.js';
 import { emojiOf } from '../ios/emoji.js';
-import { html } from '../core/i18n.js';
+import { html, lang } from '../core/i18n.js';
 import { useRef, useEffect } from '../vendor/preact.js';
 import { S, setUI, all, doneToday, sortTasks } from '../core/store.js';
 import { goalsOf, steps, floating } from '../core/vision.js';
+import { weekOf } from '../core/habits.js';
 import { year, camp, backDone, resetDone } from '../core/journey.js';
 import { plan, paidTx, togglePaid, groupColor, sums, baht, monthOf } from '../core/money.js';
 import { walkTo, setBase, visit } from '../core/motion.js';
 import { poke, burst } from '../core/play.js';
-import { pl, dayOf, fmtName } from '../core/dates.js';
+import { pl, dayOf, fmtName, fmtLong, parse, DOW } from '../core/dates.js';
 import { colorOf } from '../core/config.js';
 import { skyOf } from '../core/view.js';
 import { openOn, doneFor, zoomTo } from '../core/days.js';
 import { holidaysIn } from '../core/holidays.js';
-import { away } from '../core/world.js';
+import { away, world } from '../core/world.js';
+import { SHELF, SIDE, row } from '../ios/shelf.js';
+import { Side, withTail } from '../ios/bar.js';
 import { kit } from '../core/kit.js';
 import { Snail, petal } from './ui.js';
 import { openTask } from './tasks.js';
@@ -52,7 +55,7 @@ export const VIEW = {
     moga: (W, h) => html`<${Moga} x=${wideW(W) ? W * .36 + 40 : 46} y=${h - 8} s=${.78} />` },
   ideas: { make: nightsky, hit: [34, 34, 0], list: W => { const l = all('ideas').sort((x, y) => y.createdAt - x.createdAt), up = l.filter(floating).slice(0, wideW(W) ? 14 : 8), low = l.filter(x => !floating(x)).slice(0, 8); return [...up, ...low].map(x => ({ id: x.id, name: x.text.slice(0, 80), c: { idea: '#d9b8ff', note: '#ffe293', ref: '#9fdcff' }[x.kind] || '#d9b8ff', done: true, low: !floating(x), tap: () => open('idea', { id: x.id }) })); },
     moga: (W, h) => html`<${Moga} x=${wideW(W) ? W * .36 + 38 : 50} y=${h - 8} s=${.78} mood="rest" />` },
-  money: { make: street, hit: [48, 60, 0], list: W => { const m = S.ui.moneyMonth || monthOf(S.day); return plan(m).slice(0, wideW(W) ? 8 : 5).map(b => { const on = !!paidTx(b, m); return { id: b.id + m, name: `${b.name} ${baht(b.amount)}`, c: col(groupColor(b.group)), e: { subs: '🔁', debt: '💳', saving: '🐷', fixed: '🏠' }[b.group] || '🧾', done: on, check: true, tap: e => { togglePaid(b, m); if (!on) burst(e.currentTarget, '#ffd971'); } }; }); },
+  money: { make: street, hit: [48, 60, 0], list: W => { const m = S.ui.moneyMonth || monthOf(S.day); return plan(m).slice(0, wideW(W) ? 8 : 5).map(b => { const on = !!paidTx(b, m); return { id: b.id + m, t: b.name, name: `${b.name} ${baht(b.amount)}`, c: col(groupColor(b.group)), e: { subs: '🔁', debt: '💳', saving: '🐷', fixed: '🏠' }[b.group] || '🧾', done: on, check: true, tap: e => { togglePaid(b, m); if (!on) burst(e.currentTarget, '#ffd971'); } }; }); },
     extra: () => { const s = sums(S.ui.moneyMonth || monthOf(S.day)); return { fill: s.income ? Math.max(0, Math.min(1, s.left / s.income)) : 0, income: !!s.income }; },
     moga: (W, h, x) => html`<g><title>${x.income ? `${Math.round(x.fill * 100)}% of your income is left` : 'Add income to fill the jar'}</title><rect x=${W - 66} y=${h - 64} width="56" height="54" fill="transparent" /></g><${Moga} x=${wideW(W) ? W - 122 : 56} y=${h - 9} s=${.76} />` },
 };
@@ -72,7 +75,9 @@ const walk = (W, h) => html`<${Moga} x=${wideW(W) ? W * .36 + 40 : 46} y=${h - 7
 Object.assign(VIEW, {
   month: { scene: d => { const k = seasonOf(+d.slice(5, 7)); return [k, MONTH[k]]; }, hit: [30, 40, -10], moga: walk, list: (W, d) => flowersIn(d.slice(0, 7)).slice(0, wideW(W) ? 12 : 7).map(t => ({ id: t.id, name: t.title, c: col(S.categories[t.categoryId]?.color || 'rose'), e: emojiOf(S.categories[t.categoryId]), done: true, tap: () => openTask(t.id) })),
     say: d => { const m = d.slice(0, 7), n = flowersIn(m).length, p = plansIn(m).length, h = holidaysIn(m).length; return [n && `${pl(n, 'flower')} in bloom`, p && `${p} planned`, h && pl(h, 'holiday')].filter(Boolean).join(' · ') || 'A quiet month. Plenty of room.'; } },
-  year: { make: avenue, hit: [40, 62, -26], moga: (W, h) => html`<${Moga} x=${wideW(W) ? W * .36 + 34 : 44} y=${h - 7} s=${.74} />`, list: (W, d) => [...Array(12)].map((_, i) => { const m = `${d.slice(0, 4)}-${String(i + 1).padStart(2, '0')}`, n = flowersIn(m).length, now = S.day.slice(0, 7); return { id: m, name: fmtName(m + '-01'), c: '#ffffff', done: true, n, now: m === now, ahead: m > now, tap: () => zoomTo('month', m === now ? S.day : m + '-01') }; }),
+  week: { hit: [0, 0, 0], list: (W, d) => weekOf(d).map(x => { const n = doneFor(x).length, o = openOn(x).length; return { id: x, name: DOW[parse(x).getDay()], label: fmtLong(x), c: '#ffffff', done: true, num: +x.slice(8), n: x <= S.day && n || o, left: !(x <= S.day && n), now: x === S.day, ahead: x > S.day, tap: () => zoomTo('today', x) }; }), // เฉพาะสไตล์ iOS โลกอื่นใช้ทางเดินเจ็ดวันใน plan.js
+    say: d => { const o = weekOf(d).filter(x => x >= S.day).reduce((a, x) => a + openOn(x).length, 0); return lang() === 'th' ? o ? `มี ${o} เรื่องรออยู่ แตะวันเพื่อเปิดดู` : 'แตะวันไหนก็ได้เพื่อเปิดดู' : o ? `${o} waiting this week. Tap a day to open it` : 'Tap any day to open it'; } },
+  year: { make: avenue, hit: [40, 62, -26], moga: (W, h) => html`<${Moga} x=${wideW(W) ? W * .36 + 34 : 44} y=${h - 7} s=${.74} />`, list: (W, d) => [...Array(12)].map((_, i) => { const m = `${d.slice(0, 4)}-${String(i + 1).padStart(2, '0')}`, n = flowersIn(m).length, now = S.day.slice(0, 7); return { id: m, name: fmtName(m + '-01'), c: '#ffffff', done: true, n, now: m === now, ahead: m > now, sys: true, tap: () => zoomTo('month', m === now ? S.day : m + '-01') }; }),
     say: d => { const n = flowersIn(d.slice(0, 4)).length; return d.slice(0, 4) > S.day.slice(0, 4) ? 'Twelve little seedlings. Which month first?' : n ? `${pl(n, 'flower')} this year. The trees remember.` : 'Each month is a tree. It grows with what you finish.'; } },
 });
 const LINE = {
@@ -89,8 +94,8 @@ const dayLine = d => { const o = openOn(d).length, n = doneFor(d).length; return
 const tallSky = w => w > 560 ? 350 : 230;
 const tall0 = w => w > 560 ? 190 : 230; // หน่วยความสูงของภาพ จอแคบเผื่อที่ให้คำพูดของ Moga
 export function Banner({ view, day = S.day }) {
-  const big = view === 'ideas' && all('ideas').length <= 6 || view === 'work' && isShut(), tall = big ? tallSky : tall0; // ท้องฟ้ายังมีดาวไม่มาก ให้เห็นฟ้ากว้างขึ้น
-  const ref = useRef(), live = useRef({}), sky = skyOf(), v = VIEW[view], [key, make] = v.scene ? v.scene(day) : ['', v.make], size = useCanvas(ref, live, view + key + (big ? 'big' : ''), sky, tall, make), h = size ? tall(size[0]) : 190, W = size ? size[0] / size[1] * h : 890, items = v.list(W, day), extra = v.extra?.() || {}, up = items.filter(x => !x.low), at = (skin(make).spots || make.spots)(W, h), spot = i => view === 'ideas' ? at(i) : view === 'work' || view === 'clips' || view === 'debts' ? at(items, i) : at(items.length, i), [hw, hh, hy] = v.hit;
+  const ios = world() === 'ios', big = !ios && (view === 'ideas' && all('ideas').length <= 6 || view === 'work' && isShut()), tall = big ? tallSky : tall0; // ท้องฟ้ายังมีดาวไม่มาก ให้เห็นฟ้ากว้างขึ้น
+  const ref = useRef(), live = useRef({}), sky = skyOf(), v = VIEW[view], [key, make] = ios ? ['', SHELF[view]] : v.scene ? v.scene(day) : ['', v.make], size = useCanvas(ref, live, view + key + (big ? 'big' : ''), sky, tall, make), h = size ? tall(size[0]) : 190, W = size ? size[0] / size[1] * h : 890, items = ios ? withTail(view, v.list(W, day), day, wideW(W)) : v.list(W, day), extra = v.extra?.() || {}, up = ios ? items : items.filter(x => !x.low), R = ios && row(W, h, items.length, view === 'week'), at = !ios && (skin(make).spots || make.spots)(W, h), spot = i => ios ? R.at(i) : view === 'ideas' ? at(i) : view === 'work' || view === 'clips' || view === 'debts' ? at(items, i) : at(items.length, i), [hw, hh, hy] = v.hit;
   useEffect(() => { // ติ๊กเสร็จ: Moga ไปรดน้ำกระถางหรือต้นไม้ของงานนั้น
     const w = S.ui.water; if (view !== 'work' || !w || w.on || !size) return;
     const i = Math.max(items.findIndex(x => x.id === w.id), -1), k = i < 0 ? items.findIndex(x => x.id === w.proj) : i, end = () => { if (S.ui.water?.n === w.n) setUI({ water: null }); };
@@ -99,7 +104,7 @@ export function Banner({ view, day = S.day }) {
   }, [S.ui.water?.n, !!size]);
   live.current.items = items; live.current.extra = extra;
   return html`<div class="banner b-${view} ${big ? 'big9' : ''} view sky-${sky}" ref=${ref}><canvas aria-hidden="true"></canvas>${size && html`<svg viewBox="0 0 ${W} ${h}" role="group" aria-label="Scene" onClick=${e => walkTo(e, W)}>
-    ${up.map((x, i) => { const [a, b, t] = spot(i), [hw, hh, hy] = x.hit || v.hit, H = hh || t + 26; return html`<g key=${x.id} ...${act(x.label || x.name, x.tap, x.check ? 'checkbox' : 'button')} aria-checked=${x.check ? x.done : undefined}><title>${x.name}</title><rect class="hit" x=${a - hw / 2} y=${b + hy - H / 2 - (hh ? 0 : 8)} width=${hw} height=${H} rx="12" /></g>`; })}${v.moga(W, h, extra)}</svg>`}<p class="bubble" aria-live="polite" key=${S.ui.moga?.say || 'x'}>${S.ui.moga?.say || (v.say ? v.say(day) : day === S.day ? LINE[view]() : dayLine(day))}</p></div>`;
+    ${up.map((x, i) => { const [a, b, t] = spot(i), [hw, hh, hy] = ios ? [R.step - 4, R.s + (R.lab ? 34 : 8), R.lab ? 10 : 0] : x.hit || v.hit, H = hh || t + 26; return html`<g key=${x.id} ...${act(x.label || x.name, x.tap, x.check ? 'checkbox' : 'button')} aria-checked=${x.check ? x.done : undefined}><title>${x.name}</title><rect class="hit" x=${a - hw / 2} y=${b + hy - H / 2 - (hh ? 0 : 8)} width=${hw} height=${H} rx="12" /></g>`; })}${ios ? html`<${Moga} x=${wideW(W) ? 60 : 44} y=${wideW(W) ? h / 2 + 37 : h - 42} s=${wideW(W) ? 1.05 : .86} mood=${view === 'ideas' || view === 'work' && isShut() ? 'rest' : 'walk'} can=${view === 'work' && S.ui.water?.on ? S.ui.water.pour ? 'pour' : 'carry' : ''} />` : v.moga(W, h, extra)}</svg>`}${ios && W >= SIDE && html`<${Side} view=${view} day=${day} />`}<p class="bubble" aria-live="polite" key=${S.ui.moga?.say || 'x'}>${S.ui.moga?.say || (v.say ? v.say(day) : day === S.day ? LINE[view]() : dayLine(day))}</p></div>`;
 }
 /** หิมะ กลีบดอก ใบไม้ หรือหิ่งห้อย ตามเดือน */
 export const Weather = ({ kind, w, h }) => html`<g class="fall ${kind}" aria-hidden="true">${[...Array(16)].map((_, i) => { const x = (i * 173 + 40) % w, s = `animation-delay:${-i * 1.3}s;animation-duration:${9 + i % 5 * 1.6}s`; return html`<g transform="translate(${x} ${kind === 'firefly' ? 120 + i * 47 % (h - 190) : 0})">${kind === 'snow' ? html`<circle style=${s} r=${2 + i % 3} fill="#fff" />` : kind === 'firefly' ? html`<circle style=${s} r="3" fill="#ffeb96" />` : html`<path style=${s} d=${petal} fill=${kind === 'leaf' ? ['#fda134', '#f07f4f', '#f8c21f'][i % 3] : ['#ffc3d2', '#fedae3', '#ecceff'][i % 3]} />`}</g>`; })}</g>`;

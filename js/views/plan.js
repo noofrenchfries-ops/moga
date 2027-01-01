@@ -12,6 +12,7 @@ import { billsOn, paidTx } from '../core/money.js';
 import { holiday, holidaysIn, holidayNote, WHO } from '../core/holidays.js';
 import { tint } from '../core/config.js';
 import { onZone, startDrag } from '../core/dnd.js';
+import { world } from '../core/world.js';
 import { Moga, act, Banner } from '../components/scenes.js';
 import { TaskList, AddRow, openTask, newTask } from '../components/tasks.js';
 import { Mood, Good, Face } from '../components/daily.js';
@@ -68,7 +69,7 @@ const BillChip = ({ b, m, d }) => html`<button class="chip bill ${paidTx(b, m) ?
 const things = d => [...sortTasks(openOn(d), 'due'), ...doneFor(d), ...skipFor(d)];
 function Week() {
   const week = weekOf(S.ui.pick);
-  return html`<${Path} week=${week} /><div class="stack2"><section class="panel"><header><h2>What each day holds</h2></header><ol class="stops">${week.map(d => { const l = things(d), bills = billsOn(d); onZone(`day:${d}`, id => moveToDay(id, d));
+  return html`${world() === 'ios' ? html`<${Banner} view="week" day=${S.ui.pick} />` : html`<${Path} week=${week} />`}<div class="stack2"><section class="panel"><header><h2>What each day holds</h2></header><ol class="stops">${week.map(d => { const l = things(d), bills = billsOn(d); onZone(`day:${d}`, id => moveToDay(id, d));
       return html`<li key=${d} class="wd${parse(d).getDay()} ${d === S.day ? 'now' : ''}" data-zone="day:${d}" data-flat="1"><button class="stop" aria-label="Open ${fmtLong(d)}${holiday(d) ? `, ${holiday(d).name}` : ''}" onClick=${() => zoomTo('today', d)}><small>${DOW[parse(d).getDay()]}</small><b>${+d.slice(8)}</b>${holiday(d) && html`<i class="hol7" title=${holiday(d).name}><${HolIcon} /></i>`}${MOODS[S.journal[d]?.mood] && html`<i class="felt7"><${Face} m=${S.journal[d].mood} s=${18} /></i>`}</button>
         <div class="holds">${l.map(t => html`<${Chip} key=${t.id} t=${t} />`)}${bills.map(x => html`<${BillChip} key=${x.b.id} ...${x} d=${d} />`)}${!l.length && !bills.length && html`<p>${d < S.day ? 'A quiet day' : 'Open sky'}</p>`}</div>
         ${d >= S.day && html`<button class="icon" aria-label="Add something on ${fmtLong(d)}" onClick=${() => newTask({ due: d })}><${Icon} n="plus" /></button>`}</li>`; })}</ol></section></div>`;
