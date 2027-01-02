@@ -16,19 +16,22 @@ export const shiftMonth = (m, n) => { const d = parse(m + '-01'); return `${new 
 export const txs = m => Object.values(S.money[m]?.items || {}).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
 export const add = list => cents(list.reduce((n, t) => n + t.amount, 0));
 /** รายการจ่ายที่ไม่มีอยู่ในแผนแล้ว (เช่น ลบบิลไปหลังจ่าย) ยังนับและแสดงให้เห็น */
-export const extras = m => txs(m).filter(t => t.type !== 'income' && !t.spend && !S.bills[t.billId]);
+export const extras = m => txs(m).filter(t => t.type !== 'income' && t.type !== 'settle' && !t.spend && !S.bills[t.billId]);
 
 /* ---------- รายจ่ายที่จดเอง: เก็บเป็นรายการของเดือน มี spend = หมวด แยกจากบิล ---------- */
 export const SPEND = { eat: ['Food', 'peach'], go: ['Getting around', 'sky'], stuff: ['Shopping', 'lilac'], home: ['Home and bills', 'butter'], family: ['Family support', 'rose'], care: ['Health', 'mint'], fun: ['Fun', 'lime'], subs: ['Memberships', 'peri'], debt: ['Debt and loans', 'clay'], more: ['Other', 'stone'] };
 /** หมวดที่มักจดซ้ำกับที่อื่น เตือนสั้น ๆ ตอนเลือก */
-export const TWICE = { home: 'Already ticked it in the bills below? Then it is counted. No need to note it here.', subs: 'Already ticked it in the bills below? Then it is counted. No need to note it here.', debt: 'If you noted the things when you bought them, noting the repayment counts them twice.' };
+export const TWICE = { home: 'Already ticked it in the bills below? Then it is counted. No need to note it here.', subs: 'Already ticked it in the bills below? Then it is counted. No need to note it here.', debt: 'If you noted the things when you bought them, noting the repayment counts them twice. Use Paid in the charged box instead.' };
 export const spends = m => txs(m).filter(t => t.spend);
 /** วิธีจ่ายหรือรับเงิน แก้รายชื่อได้เอง */
-export const METHODS = ['Cash', 'TrueMoney', 'SPayLater', 'Grab', 'KTC', 'SEasy Cash', 'Bank transfer'];
+export const METHODS = ['Cash', 'TrueMoney', 'SPayLater', 'Grab', 'KTC', 'SEasy Cash'];
+/** เงินสดเท่านั้นที่หักทันที (ไม่ระบุ = เงินสด, โอนธนาคารของเก่า = เงินสด) ที่เหลือทุกช่องทางเป็นยอดรูด */
+export const CASH = ['', 'Cash', 'Bank transfer'];
+export const isCharge = t => t.type === 'expense' && !CASH.includes(t.method || '');
 export const methods = () => { const p = S.profile.prefs; return !p.methods ? METHODS : p.payv === 2 ? p.methods : [...new Set([...METHODS, ...p.methods])]; };
 export const setMethods = list => setPrefs({ methods: list, payv: 2 });
 /** เงินเข้าออกทั้งหมดของเดือน รวมบิลที่ติ๊กจ่ายแล้ว ไม่รวมเงินออม */
-export const noted = m => txs(m).filter(t => t.type !== 'saving');
+export const noted = m => txs(m).filter(t => t.type !== 'saving' && t.type !== 'settle');
 const FROM = { 'Fixed bills': 'home', Subscriptions: 'subs' };
 export const kindOf = t => SPEND[t.spend] ? t.spend : FROM[t.category] || 'more';
 /** เงินที่ออกไปจริงระหว่างสองวัน (รวมวันหัวท้าย) */
@@ -80,8 +83,23 @@ export function sums(m) {
   const paid = cents(add(list.map(b => paidTx(b, m)).filter(Boolean)) + other), total = cents(list.reduce((n, b) => n + (paidTx(b, m) || b).amount, 0) + other);
   // งวดหนี้ที่ยังไม่ติ๊กจ่าย (debts.js): ที่จ่ายแล้วอยู่ใน spent อยู่แล้ว
   const spent = add(spends(m)), owe = cents(all('debts').reduce((n, d) => n + (d.pay?.[m] && !txs(m).some(t => t.debtId === d.id) ? d.pay[m] : 0), 0)), sum = cents(total + owe);
-  return { income, paid, total: sum, spent, owe, togo: cents(sum - paid), left: cents(income - sum - spent) };
+  // เงินสดจริง: หักเฉพาะที่ออกจากกระเป๋าแล้ว  left = เผื่อบิลที่รอและยอดรูดที่ยังไม่จ่ายด้วย
+  const togo = cents(sum - paid), charged = add(txs(m).filter(isCharge)), cash = cents(income - paid - spent + charged - add(txs(m).filter(t => t.type === 'settle' && t.via === 'cash'))), card = cents(cards(m).reduce((n, x) => n + x.left, 0));
+  return { income, paid, total: sum, spent, owe, togo, charged, card, cash, left: cents(cash - togo - card) };
 }
+/* ---------- ยอดรูด: จ่ายด้วยอย่างอื่นที่ไม่ใช่เงินสด ค้างข้ามเดือนจนกว่าจะเคลียร์ ----------
+   เคลียร์ = รายการ type 'settle' { method, amount, via: 'cash' | 'debt', toDebt, toMonth } ไม่นับเป็นรายจ่ายซ้ำ */
+/** ยอดค้างของแต่ละช่องทาง นับถึงสิ้นเดือน m */
+export function cards(m = monthOf(S.day)) {
+  const by = {};
+  for (const k of Object.keys(S.money)) if (k <= m) for (const t of txs(k)) if (isCharge(t) || t.type === 'settle') { const x = by[t.method] ||= { method: t.method, left: 0, list: [] }; x.left = cents(x.left + (t.type === 'settle' ? -t.amount : t.amount)); if (t.type !== 'settle') x.list.push(t); }
+  return Object.values(by).filter(x => x.left > 0).sort((a, b) => b.left - a.left);
+}
+export const settles = m => txs(m).filter(t => t.type === 'settle');
+const shiftPay = (t, sign) => { const d = t.via === 'debt' && S.debts[t.toDebt]; if (!d) return; const pay = { ...d.pay }, n = cents((pay[t.toMonth] || 0) + sign * t.amount); if (n > 0) pay[t.toMonth] = n; else delete pay[t.toMonth]; emitPut('debts', { ...d, pay }); };
+/** จ่ายยอดรูดด้วยเงินสด หรือยกไปบวกในงวดหนี้ของเดือนที่เลือก */
+export function settle(x) { const t = saveTx({ type: 'settle', category: 'Charged', toDebt: '', toMonth: '', ...x }); shiftPay(t, 1); toast(x.via === 'debt' ? `${baht(t.amount)} moved to the debt plan` : `${baht(t.amount)} paid off`, 'Undo', () => { dropTx(t); shiftPay(t, -1); }); return t; }
+export function unsettle(t) { dropTx(t); shiftPay(t, -1); toast(`Deleted ${baht(t.amount)}`, 'Undo', () => { putTx(t); shiftPay(t, 1); }); }
 export const sources = () => [...new Set(['Salary', 'Freelance', 'Bonus', ...all('money').flatMap(d => Object.values(d.items)).filter(t => t.type === 'income').map(t => t.category)])];
 const month = m => ({ id: m, items: {}, ...S.money[m] });
 const putTx = t => { const m = month(monthOf(t.date)); emitPut('money', { ...m, items: { ...m.items, [t.id]: t } }); };

@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from '../vendor/preact.js';
 import { S, setUI, setPrefs } from '../core/store.js';
 import { still } from '../core/motion.js';
 import { COLORS, tint } from '../core/config.js';
-import { GROUPS, baht, sources, readAmount, saveTx, removeTx, SPEND, spendNotes, METHODS, methods, setMethods, TWICE, saveBill, removeBill, paidTx, daily, setDaily } from '../core/money.js';
+import { GROUPS, baht, sources, readAmount, saveTx, removeTx, SPEND, spendNotes, METHODS, methods, setMethods, TWICE, saveBill, removeBill, paidTx, daily, setDaily, CASH } from '../core/money.js';
 import { fmtMonth, addDays } from '../core/dates.js';
 import { Cute } from './cute.js';
 import { winsOf, saveWin, removeWin, winNames } from '../core/habits.js';
@@ -20,6 +20,7 @@ import { selves } from '../core/become.js';
 import { year as visionYear } from '../core/journey.js';
 import { WorkForm, Leave, ProjectForm, JobForm, JobCard, DoneWork } from './workform.js';
 import { MarkForm } from './marks.js';
+import { Settle } from './charged.js';
 import { Proud } from './pride.js';
 import { PaperPick, PaperView, lookOf, fontOf } from './papers.js';
 import { Breath } from './breath.js';
@@ -80,11 +81,11 @@ function Methods({ value, on, income }) {
   const [edit, setEdit] = useState(false), [name, setName] = useState(''), list = [...new Set([...methods(), ...(value ? [value] : [])])], plus = () => { const n = name.trim(); if (!n) return; if (!methods().includes(n)) setMethods([...methods(), n]); on(n); setName(''); setEdit(false); };
   return html`<div class="fl meth5"><span>${income ? 'Received by' : 'Paid with'}<button type="button" class="link" aria-pressed=${edit} onClick=${() => setEdit(!edit)}>${edit ? 'Done' : 'Manage'}</button></span>
     <div class="chips5">${list.map(m => edit ? html`<button type="button" key=${m} class="pill" aria-label="Delete ${m}" onClick=${() => { setMethods(methods().filter(x => x !== m)); if (value === m) on(''); }}>${METHODS.includes(m) ? m : html`<${U} t=${m} />`}<${Icon} n="x" s=${14} /></button>` : html`<button type="button" key=${m} class="pill ${value === m ? 'on' : ''}" aria-pressed=${value === m} onClick=${() => on(value === m ? '' : m)}>${METHODS.includes(m) ? m : html`<${U} t=${m} />`}</button>`)}</div>
-    ${edit && html`<div class="addm5"><input maxlength="24" autocomplete="off" aria-label="New way to pay" placeholder="e.g. KBank" value=${name} onInput=${e => { e.stopPropagation(); setName(e.target.value); }} onKeyDown=${e => { if (e.key === 'Enter') { e.preventDefault(); plus(); } }} /><button type="button" class="btn soft mini" onClick=${plus}>Add</button></div>`}</div>`;
+    ${edit && html`<div class="addm5"><input maxlength="24" autocomplete="off" aria-label="New way to pay" placeholder="e.g. KBank" value=${name} onInput=${e => { e.stopPropagation(); setName(e.target.value); }} onKeyDown=${e => { if (e.key === 'Enter') { e.preventDefault(); plus(); } }} /><button type="button" class="btn soft mini" onClick=${plus}>Add</button></div>`}${!income && !edit && html`<p class="hint paid9">${CASH.includes(value || '') ? 'Comes out of your cash right away' : 'Goes to the charged total. Your cash stays the same'}</p>`}</div>`;
 }
 /** จดเงินเข้าออกในที่เดียว: จ่ายหรือรับ ตัวเลข หมวด วิธีจ่าย จดติดกันหลายรายการได้ */
 function Spend({ t, date, type = 'expense' }) {
-  const last = useRef(null), blank = { type, amount: '', spend: S.ui.lastSpend || 'eat', category: '', note: '', method: S.ui.lastMethod || '', date }, [x, setX] = useState(t ? { ...blank, ...t, amount: String(t.amount), spend: t.spend || blank.spend, category: t.type === 'income' ? t.category : '' } : blank), [did, setDid] = useState([]), set = p => setX({ ...x, ...p }), income = x.type === 'income', amount = readAmount(x.amount), yesterday = addDays(S.day, -1);
+  const last = useRef(null), blank = { type, amount: '', spend: S.ui.lastSpend || 'eat', category: '', note: '', method: S.ui.lastMethod || 'Cash', date }, [x, setX] = useState(t ? { ...blank, ...t, amount: String(t.amount), spend: t.spend || blank.spend, category: t.type === 'income' ? t.category : '' } : blank), [did, setDid] = useState([]), set = p => setX({ ...x, ...p }), income = x.type === 'income', amount = readAmount(x.amount), yesterday = addDays(S.day, -1);
   const save = () => { if (!amount) return false; saveTx({ type: x.type, amount, spend: income ? '' : x.spend, category: income ? x.category.trim() || 'Income' : SPEND[x.spend][0], note: x.note.trim(), method: x.method, date: x.date }, t); if (!income) S.ui.lastSpend = x.spend; S.ui.lastMethod = x.method; setUI({ moneyMonth: x.date.slice(0, 7) }); };
   const again = () => { if (save() === false) return last.current.focus(); setDid([...did, 1]); setX({ ...blank, type: x.type, spend: x.spend, method: x.method, date: x.date }); last.current.focus(); };
   const day = (d, name) => html`<button type="button" class="pill ${x.date === d ? 'on' : ''}" aria-pressed=${x.date === d} onClick=${() => set({ date: d })}>${name}</button>`;
@@ -168,5 +169,5 @@ function Win({ day, id, be = '' }) {
     ${be && html`<p class="hint tree7"><${Icon} n="sprout" s=${17} /><span><${U} t=${S.goals[be]?.name || ''} />${cue && html` · <${U} t=${cue} />`}</span></p>`}${!old && !be && html`<${Hints} list=${winNames().filter(n => !winsOf(day).some(w => w.name === n))} value=${x.name} on=${name => set({ name })} />`}<div class="fl">How many flowers? More flowers, bigger firefly<div class="lit5"><${Flowers} n=${x.rate} on=${rate => set({ rate })} /><${Fly} n=${x.rate} s=${64} /></div></div>${trees.length > 0 && !be && html`<div class="fl">A leaf for which tree?<div class="trees7" role="group" aria-label="Tree">${trees.map(g => html`<button type="button" key=${g.id} style=${tint(g.color)} aria-pressed=${x.be === g.id} onClick=${() => set({ be: x.be === g.id ? '' : g.id })}><${Icon} n="sprout" s=${16} /><${U} t=${g.name} /></button>`)}</div></div>`}
     ${old ? html`<${Foot} del=${() => removeWin(day, old)} ok=${ok} label="Save" />` : html`<${Again} ok=${ok} label="Keep it" run=${() => { save(); setX({ name: '', rate: 0, be }); document.getElementById('n-name').focus(); }} />`}</${Form}>`;
 }
-const ALL = { mark: MarkForm, proud: Proud, breath: Breath, debt: DebtForm, salary: SalaryForm, clip: ClipForm, archive: Archive, channel: ChannelForm, work: WorkForm, leave: Leave, project: ProjectForm, job: JobForm, duties: JobCard, workdone: DoneWork, be: Be, grown: Grown, first: FirstStep, spend: Spend, daily: Daily, win: Win, wait: Wait, line: Line, tx: Tx, bill: Bill, goal: Goal, card: Card, stickers: Stickers, idea: Idea };
+const ALL = { settle: Settle, mark: MarkForm, proud: Proud, breath: Breath, debt: DebtForm, salary: SalaryForm, clip: ClipForm, archive: Archive, channel: ChannelForm, work: WorkForm, leave: Leave, project: ProjectForm, job: JobForm, duties: JobCard, workdone: DoneWork, be: Be, grown: Grown, first: FirstStep, spend: Spend, daily: Daily, win: Win, wait: Wait, line: Line, tx: Tx, bill: Bill, goal: Goal, card: Card, stickers: Stickers, idea: Idea };
 export const Modal = () => { const { type, ...x } = S.ui.modal, M = ALL[type]; return html`<${M} ...${x} />`; };

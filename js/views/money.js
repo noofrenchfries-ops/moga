@@ -12,6 +12,7 @@ import { Purse, MonthPurse } from '../components/purse.js';
 import { LongRun, DebtPlan } from './longrun.js';
 import { dueIn, debtTx } from '../core/debts.js';
 import { Advice } from '../components/advice.js';
+import { Charged } from '../components/charged.js';
 import { Num, open, PIC } from '../components/modals.js';
 
 export const PayTick = ({ b, m }) => { const on = !!paidTx(b, m); return html`<button class="htick" style=${tint(groupColor(b.group))} role="checkbox" aria-checked=${on} aria-label="${b.group === 'saving' ? 'Saved' : 'Paid'}: ${b.name}" onClick=${e => { togglePaid(b, m); if (!on) burst(e.currentTarget, colorOf(groupColor(b.group))[0]); }}>${on && html`<${Icon} n="check" s=${20} />`}</button>`; };
@@ -26,10 +27,10 @@ const Rows = ({ list }) => html`<ul class="txs">${list.map(t => { const name = t
 
 /** สามตัวเลขของเดือน: เข้า ออก และเหลือหลังจ่ายครบทุกบิล */
 function Stats({ m, s }) {
-  const now = m === monthOf(S.day), out = add(noted(m).filter(t => t.type !== 'income')), add1 = () => open('spend', { date: now ? S.day : m + '-01', type: 'income' }), neg = s.income && s.left < 0, hold = s.income ? setAside(m) : 0, after = s.left - hold;
+  const now = m === monthOf(S.day), out = add(noted(m).filter(t => t.type !== 'income')), add1 = () => open('spend', { date: now ? S.day : m + '-01', type: 'income' }), neg = s.income && s.cash < 0, hold = s.income ? setAside(m) : 0, after = s.left - hold;
   return html`<div class="tri7"><section class="in7"><div><span>Money in</span><b><${Num} n=${s.income} /></b>${s.income ? html`<p>${`From ${txs(m).filter(t => t.type === 'income').length} notes`}</p>` : html`<p><button class="link" onClick=${add1}>Add your income</button></p>`}</div><${Cute} n="coins" s=${46} /></section>
     <section class="out7"><div><span>Money out</span><b><${Num} n=${out} /></b><p>${s.togo ? `${baht(s.togo)} still to pay` : 'Nothing left to pay'}${now && html`<i>${`Today ${baht(spentOn(S.day))}`}</i>`}</p></div><${Cute} n="receipt" s=${46} /></section>
-    <section class="left7 ${neg ? 'neg' : ''}"><div><span>${neg ? 'Short by' : 'Left over'}</span><b>${s.income ? html`<${Num} n=${Math.abs(s.left)} />` : '–'}</b><p>${s.income ? 'After every bill is paid' : 'Add your income to see this.'}</p>${hold > 0 && !neg && html`<p class="hold7">${after >= 0 ? `${baht(after)} after food and getting around` : `${baht(-after)} short with food and getting around`}</p>`}</div><${Cute} n="lantern" s=${46} /></section></div>`;
+    <section class="left7 ${neg ? 'neg' : ''}"><div><span>${neg ? 'Short by' : 'Cash I really have'}</span><b>${s.income ? html`<${Num} n=${Math.abs(s.cash)} />` : '–'}</b><p>${s.income ? s.togo ? `${baht(s.togo)} of it is for bills still to pay` : 'Every bill is paid' : 'Add your income to see this.'}</p>${s.income > 0 && !neg && (hold > 0 || s.card > 0) && html`<p class="hold7">${s.card > 0 ? hold > 0 ? after >= 0 ? `${baht(after)} after what I charged, food and getting around` : `${baht(-after)} short with what I charged, food and getting around` : after >= 0 ? `${baht(after)} after what I charged` : `${baht(-after)} short with what I charged` : after >= 0 ? `${baht(after)} after food and getting around` : `${baht(-after)} short with food and getting around`}</p>`}</div><${Cute} n="lantern" s=${46} /></section></div>`;
 }
 const PLAN = { saving: 'nest', subs: 'loop', fixed: 'hut', everyday: 'eat' };
 /** แผนเงินของเดือน: ออม สมาชิก ประจำ พับเก็บได้ */
@@ -75,6 +76,6 @@ function Month() {
   const m = S.ui.moneyMonth || monthOf(S.day), s = sums(m), now = m === monthOf(S.day), show = x => setUI({ moneyMonth: x });
   return html`<div class="mhead"><button class="icon" aria-label="Previous month" onClick=${() => show(shiftMonth(m, -1))}><${Icon} n="left" /></button><h2>${fmtMonth(m + '-01')}</h2><button class="icon" aria-label="Next month" onClick=${() => show(shiftMonth(m, 1))}><${Icon} n="right" /></button>
       ${!now && html`<button class="btn soft mini" onClick=${() => show(monthOf(S.day))}>This month</button>`}<button class="btn note7" onClick=${() => open('spend', { date: now ? S.day : m + '-01' })}><${Icon} n="plus" s=${20} />Note money</button></div>
-    <${Stats} m=${m} s=${s} />${now ? html`<${Purse} full=${true} />` : html`<${MonthPurse} m=${m} />`}<${Advice} m=${m} /><${Plan} m=${m} s=${s} />
+    <${Stats} m=${m} s=${s} /><${Charged} m=${m} />${now ? html`<${Purse} full=${true} />` : html`<${MonthPurse} m=${m} />`}<${Advice} m=${m} /><${Plan} m=${m} s=${s} />
     <div class="cash7 ${noted(m).length ? '' : 'calm7'}"><${Summary} key=${'s' + m} m=${m} /><${History} key=${m} m=${m} /></div>`;
 }
