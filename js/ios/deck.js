@@ -1,5 +1,5 @@
 // แผงวิดเจ็ตแก้วบนแบนเนอร์หน้าโฮมของสไตล์ iOS: นาฬิกา ความคืบหน้า ปฏิทินย่อ และเรื่องของวันนี้ ทุกชิ้นแตะได้
-import { html, U, lang } from '../core/i18n.js';
+import { html, U, lang, mine } from '../core/i18n.js';
 import { useEffect, useLayoutEffect, useRef, useState } from '../vendor/preact.js';
 import { S, setUI } from '../core/store.js';
 import { zoomTo } from '../core/days.js';
@@ -30,7 +30,7 @@ export function Deck({ wide }) {
   const kept = useRef({}), shown = (l, max) => { const key = S.day + max, old = kept.current.key === key ? kept.current.ids.filter(id => l.some(x => x.id === id)) : [], rest = l.filter(x => !old.includes(x.id)), ids = [...old, ...pickSome(rest, Math.max(0, max - old.length)).map(x => x.id)]; kept.current = { key, ids }; return l.filter(x => ids.includes(x.id)); }; // แตะแล้วปุ่มอยู่ที่เดิม ไม่สลับหายไป
   const all = thingsOf(S.day), n = all.filter(x => x.done).length, max = wide ? 6 : 5, list = shown(all, max), pic = deal(all);
   return html`<div class="deck18"><${Clock} /><${Ring} n=${n} m=${all.length} /><${Month} />
-    <div class="g18 dock18">${list.map(x => html`<button key=${x.id} class=${x.done ? 'done' : ''} style="--lamp:${glow(pic[x.id])}" role="checkbox" aria-checked=${x.done} aria-label=${x.name} onClick=${e => { const el = e.currentTarget.firstElementChild, up = !x.done; x.flip(up); if (up) burst(el, glow(pic[x.id]), x.xp?.() ? `+${x.xp()} XP` : ''); }}><i><${Glyph} k=${pic[x.id]} /></i><span><${U} t=${x.name} /></span></button>`)}${list.length < (wide ? 6 : 5) && html`<button class="more18" onClick=${() => newTask({ due: S.day })}><i><${Icon} n="plus" s=${22} /></i><span>Add</span></button>`}</div></div>`;
+    <div class="g18 dock18">${list.map(x => html`<button key=${x.id} class=${x.done ? 'done' : ''} style="--lamp:${glow(pic[x.id])}" role="checkbox" aria-checked=${x.done} aria-label=${mine(x.name)} onClick=${e => { const el = e.currentTarget.firstElementChild, up = !x.done; x.flip(up); if (up) burst(el, glow(pic[x.id]), x.xp?.() ? `+${x.xp()} XP` : ''); }}><i><${Glyph} k=${pic[x.id]} /></i><span><${U} t=${x.name} /></span></button>`)}${list.length < (wide ? 6 : 5) && html`<button class="more18" onClick=${() => newTask({ due: S.day })}><i><${Icon} n="plus" s=${22} /></i><span>Add</span></button>`}</div></div>`;
 }
 
 /** ปุ่มลัด: อยู่ต่อจากคำทักทาย ข้อความหรือป้ายวันหยุดยาวแค่ไหนก็ไม่ทับกัน */

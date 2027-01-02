@@ -1,7 +1,7 @@
 // ฉากหัวหน้าเพจ: แต่ละหน้าวาดจากข้อมูลจริง และกดเล่นได้
 import { skin } from '../core/skin.js';
 import { emojiOf } from '../ios/emoji.js';
-import { html, lang } from '../core/i18n.js';
+import { html, lang, mine } from '../core/i18n.js';
 import { useRef, useEffect } from '../vendor/preact.js';
 import { S, setUI, all, doneToday, sortTasks } from '../core/store.js';
 import { goalsOf, steps, floating } from '../core/vision.js';
@@ -104,7 +104,7 @@ export function Banner({ view, day = S.day }) {
   }, [S.ui.water?.n, !!size]);
   live.current.items = items; live.current.extra = extra;
   return html`<div class="banner b-${view} ${big ? 'big9' : ''} view sky-${sky}" ref=${ref}><canvas aria-hidden="true"></canvas>${size && html`<svg viewBox="0 0 ${W} ${h}" role="group" aria-label="Scene" onClick=${e => walkTo(e, W)}>
-    ${up.map((x, i) => { const [a, b, t] = spot(i), [hw, hh, hy] = ios ? [R.step - 4, R.s + (R.lab ? 34 : 8), R.lab ? 10 : 0] : x.hit || v.hit, H = hh || t + 26; return html`<g key=${x.id} ...${act(x.label || x.name, x.tap, x.check ? 'checkbox' : 'button')} aria-checked=${x.check ? x.done : undefined}><title>${x.name}</title><rect class="hit" x=${a - hw / 2} y=${b + hy - H / 2 - (hh ? 0 : 8)} width=${hw} height=${H} rx="12" /></g>`; })}${ios ? html`<${Moga} x=${wideW(W) ? 60 : 44} y=${wideW(W) ? h / 2 + 37 : h - 42} s=${wideW(W) ? 1.05 : .86} mood=${view === 'ideas' || view === 'work' && isShut() ? 'rest' : 'walk'} can=${view === 'work' && S.ui.water?.on ? S.ui.water.pour ? 'pour' : 'carry' : ''} />` : v.moga(W, h, extra)}</svg>`}${ios && W >= SIDE && html`<${Side} view=${view} day=${day} />`}<p class="bubble" aria-live="polite" key=${S.ui.moga?.say || 'x'}>${S.ui.moga?.say || (v.say ? v.say(day) : day === S.day ? LINE[view]() : dayLine(day))}</p></div>`;
+    ${up.map((x, i) => { const [a, b, t] = spot(i), [hw, hh, hy] = ios ? [R.step - 4, R.s + (R.lab ? 34 : 8), R.lab ? 10 : 0] : x.hit || v.hit, H = hh || t + 26; return html`<g key=${x.id} ...${act(x.label || (x.sys ? x.name : mine(x.name)), x.tap, x.check ? 'checkbox' : 'button')} aria-checked=${x.check ? x.done : undefined}><title>${x.sys ? x.name : mine(x.name)}</title><rect class="hit" x=${a - hw / 2} y=${b + hy - H / 2 - (hh ? 0 : 8)} width=${hw} height=${H} rx="12" /></g>`; })}${ios ? html`<${Moga} x=${wideW(W) ? 60 : 44} y=${wideW(W) ? h / 2 + 37 : h - 42} s=${wideW(W) ? 1.05 : .86} mood=${view === 'ideas' || view === 'work' && isShut() ? 'rest' : 'walk'} can=${view === 'work' && S.ui.water?.on ? S.ui.water.pour ? 'pour' : 'carry' : ''} />` : v.moga(W, h, extra)}</svg>`}${ios && W >= SIDE && html`<${Side} view=${view} day=${day} />`}<p class="bubble" aria-live="polite" key=${S.ui.moga?.say || 'x'}>${S.ui.moga?.say || (v.say ? v.say(day) : day === S.day ? LINE[view]() : dayLine(day))}</p></div>`;
 }
 /** หิมะ กลีบดอก ใบไม้ หรือหิ่งห้อย ตามเดือน */
 export const Weather = ({ kind, w, h }) => html`<g class="fall ${kind}" aria-hidden="true">${[...Array(16)].map((_, i) => { const x = (i * 173 + 40) % w, s = `animation-delay:${-i * 1.3}s;animation-duration:${9 + i % 5 * 1.6}s`; return html`<g transform="translate(${x} ${kind === 'firefly' ? 120 + i * 47 % (h - 190) : 0})">${kind === 'snow' ? html`<circle style=${s} r=${2 + i % 3} fill="#fff" />` : kind === 'firefly' ? html`<circle style=${s} r="3" fill="#ffeb96" />` : html`<path style=${s} d=${petal} fill=${kind === 'leaf' ? ['#fda134', '#f07f4f', '#f8c21f'][i % 3] : ['#ffc3d2', '#fedae3', '#ecceff'][i % 3]} />`}</g>`; })}</g>`;

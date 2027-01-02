@@ -19,7 +19,7 @@ export const add = list => cents(list.reduce((n, t) => n + t.amount, 0));
 export const extras = m => txs(m).filter(t => t.type !== 'income' && t.type !== 'settle' && !t.spend && !S.bills[t.billId]);
 
 /* ---------- รายจ่ายที่จดเอง: เก็บเป็นรายการของเดือน มี spend = หมวด แยกจากบิล ---------- */
-export const SPEND = { eat: ['Food', 'peach'], go: ['Getting around', 'sky'], stuff: ['Shopping', 'lilac'], home: ['Home and bills', 'butter'], family: ['Family support', 'rose'], care: ['Health', 'mint'], fun: ['Fun', 'lime'], subs: ['Memberships', 'peri'], debt: ['Debt and loans', 'clay'], more: ['Other', 'stone'] };
+export const SPEND = { eat: ['Food', 'peach'], go: ['Getting around', 'sky'], stuff: ['Shopping', 'lilac'], home: ['Home and bills', 'butter'], family: ['Family support', 'rose'], care: ['Health', 'mint'], fun: ['Fun', 'lime'], subs: ['Subs', 'peri'], debt: ['Debt and loans', 'clay'], more: ['Other', 'stone'] };
 /** หมวดที่มักจดซ้ำกับที่อื่น เตือนสั้น ๆ ตอนเลือก */
 export const TWICE = { home: 'Already ticked it in the bills below? Then it is counted. No need to note it here.', subs: 'Already ticked it in the bills below? Then it is counted. No need to note it here.', debt: 'If you noted the things when you bought them, noting the repayment counts them twice. Use Paid in the charged box instead.' };
 export const spends = m => txs(m).filter(t => t.spend);

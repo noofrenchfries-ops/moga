@@ -1,5 +1,5 @@
 // บอร์ดแรงบันดาลใจแบบลากวาง พิกัดเป็นหน่วยบนความกว้าง 1000 จึงย่อขยายตามจอได้
-import { html, U } from '../core/i18n.js';
+import { html, U, mine } from '../core/i18n.js';
 import { useRef, useState, useEffect, useLayoutEffect } from '../vendor/preact.js';
 import { photoSrc } from '../core/cloud.js';
 import { saveCard, addPhotos, canUpload } from '../core/vision.js';
@@ -30,7 +30,7 @@ export function Photo({ id, alt }) {
   const [, again] = useState(0), src = photoSrc(id, () => again(n => n + 1));
   return src ? html`<img src=${src} alt=${alt} draggable="false" />` : html`<span class="waitpic" role="img" aria-label=${alt}></span>`;
 }
-const Body = ({ c }) => paper(c) ? html`<${Paper} k=${lookOf(c)} /><div class="txt">${c.text && html`<p><${U} t=${c.text} /></p>`}${c.by && html`<small>${c.by}</small>`}</div>` : c.kind === 'sticker' ? html`<${Sticker} id=${c.sticker} />` : html`${c.asset && html`<${Photo} id=${c.asset} alt=${c.text || 'Vision photo'} />`}${c.text && html`<p><${U} t=${c.text} /></p>`}${c.by && html`<small>${c.by}</small>`}`;
+const Body = ({ c }) => paper(c) ? html`<${Paper} k=${lookOf(c)} /><div class="txt">${c.text && html`<p><${U} t=${c.text} /></p>`}${c.by && html`<small><${U} t=${c.by} /></small>`}</div>` : c.kind === 'sticker' ? html`<${Sticker} id=${c.sticker} />` : html`${c.asset && html`<${Photo} id=${c.asset} alt=${c.text || 'Vision photo'} />`}${c.text && html`<p><${U} t=${c.text} /></p>`}${c.by && html`<small>${c.by}</small>`}`;
 const label = c => c.kind === 'sticker' ? `${STICKERS[c.sticker]?.[0]} sticker` : `${{ photo: 'Photo', quote: 'Quote' }[c.kind] || 'Note'}${c.text ? `: ${c.text}` : ''}`;
 
 // ตัวหนังสือใหญ่ที่สุดเท่าที่ลงกระดาษพอดีโดยไม่ตัดกลางคำ ถ้าเล็กสุดแล้วยังไม่พอ กระดาษจะสูงขึ้นเอง

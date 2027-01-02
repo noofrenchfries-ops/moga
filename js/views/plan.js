@@ -1,5 +1,5 @@
 // ตะกร้า: รายการ / วัน / ทางเดินของสัปดาห์ / เดือน / สวน 12 แปลงของปี
-import { html, U } from '../core/i18n.js';
+import { html, U, mine } from '../core/i18n.js';
 import { useRef } from '../vendor/preact.js';
 import { S, setUI, sortTasks, moveToDay } from '../core/store.js';
 import { zoomTo, openOn, doneFor, skipFor } from '../core/days.js';
@@ -62,8 +62,8 @@ function Path({ week }) {
         ${show.map((t, j) => html`<g transform="translate(${(j - (show.length - 1) / 2) * gap} ${r + 31})" style=${tint(S.categories[t.categoryId]?.color)}>${t.status === 'done' ? html`<g transform="scale(.420)">${[0, 72, 144, 216, 288].map(k => html`<path d=${petal} transform="rotate(${k})" fill="var(--c)" />`)}<circle r="4" fill="#fff5d2" /></g>` : html`<circle r="3.600" class="seed7" />`}</g>`)}</g>`; })}
     ${i0 >= 0 && html`<${Moga} x=${at[i0][0] + 3} y=${at[i0][1] - r + 1} s=${wide ? .7 : .66} stay=${true} />`}</svg>`}</div>`;
 }
-const Chip = ({ t, d }) => html`<button data-task=${t.id} class="chip ${t.status}" style=${tint(S.categories[t.categoryId]?.color)} title=${t.title} onPointerDown=${e => e.pointerType === 'mouse' && startDrag(e, t.id, t.title)} onClick=${() => openTask(t.id)}><${U} t=${t.title} /></button>`;
-const BillChip = ({ b, m, d }) => html`<button class="chip bill ${paidTx(b, m) ? 'done' : ''}" title="Payment: ${b.name}" onClick=${() => zoomTo('today', d)}>฿ <${U} t=${b.name} /></button>`;
+const Chip = ({ t, d }) => html`<button data-task=${t.id} class="chip ${t.status}" style=${tint(S.categories[t.categoryId]?.color)} title=${mine(t.title)} onPointerDown=${e => e.pointerType === 'mouse' && startDrag(e, t.id, t.title)} onClick=${() => openTask(t.id)}><${U} t=${t.title} /></button>`;
+const BillChip = ({ b, m, d }) => html`<button class="chip bill ${paidTx(b, m) ? 'done' : ''}" title="Payment: ${mine(b.name)}" onClick=${() => zoomTo('today', d)}>฿ <${U} t=${b.name} /></button>`;
 const things = d => [...sortTasks(openOn(d), 'due'), ...doneFor(d), ...skipFor(d)];
 function Week() {
   const week = weekOf(S.ui.pick);

@@ -12,6 +12,7 @@ export function setLang(l, fresh) {
   if (l !== 'th') l = 'en';
   if (fresh) memo.clear();
   if (l === now) return;
+  memo.clear(); // คำที่จำไว้เป็นของภาษาเดิม
   now = l; document.documentElement.lang = l;
   try { localStorage.setItem('moga.lang', l); } catch { /* ใช้ได้เฉพาะครั้งนี้ */ }
 }
@@ -19,6 +20,7 @@ document.documentElement.lang = now;
 
 const memo = new Map(); onWorld(() => memo.clear());
 export function tr(s) {
+  if (typeof s === 'string' && s[0] === '\u2060') return s.slice(1);
   if (now === 'en' && !away() || typeof s !== 'string' || !/[A-Za-z]{2}/.test(s)) return s;
   if (memo.has(s)) return memo.get(s);
   const [, a, x, z] = s.match(/^(\s*)([^]*?)(\s*)$/);
@@ -49,3 +51,6 @@ const by = {};
 export const html = (...a) => { const k = away() ? world() + now : now; return (by[k] ??= htm.bind(away() ? (...x) => hsp(...x) : now === 'en' ? h : hth))(...a); };
 /** ข้อความของผู้ใช้ ไม่แปล */
 export const U = ({ t }) => t;
+/** แบบเดียวกันสำหรับ title, aria-label: ติดเครื่องหมายที่มองไม่เห็นไว้ข้างหน้า tr จะไม่แปล */
+const MARK = '\u2060';
+export const mine = s => s ? MARK + s : s;

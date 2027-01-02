@@ -1,5 +1,5 @@
 // วันพิเศษบนปฏิทิน: ไอคอน ป้าย รายการของเดือน และหน้าต่างเพิ่ม
-import { html, U } from '../core/i18n.js';
+import { html, U, mine } from '../core/i18n.js';
 import { useState } from '../vendor/preact.js';
 import { S, setUI } from '../core/store.js';
 import { tint } from '../core/config.js';
@@ -22,7 +22,7 @@ export const MarkIcon = ({ k, s = 16 }) => html`<svg class="mki" viewBox="0 0 24
 export const MarkName = ({ x }) => x.name ? html`<${U} t=${x.name} />` : html`<span>${MARK[x.kind][0]}</span>`;
 const edit = x => open('mark', { id: x.id });
 /** ป้ายเล็กในช่องของวัน */
-export const MarkChip = ({ x }) => html`<button class="chip mk" style=${tint(MARK[x.kind][1])} title=${x.name || MARK[x.kind][0]} onClick=${() => edit(x)}><${MarkIcon} k=${x.kind} s=${13} /><${MarkName} x=${x} /></button>`;
+export const MarkChip = ({ x }) => html`<button class="chip mk" style=${tint(MARK[x.kind][1])} title=${mine(x.name) || MARK[x.kind][0]} onClick=${() => edit(x)}><${MarkIcon} k=${x.kind} s=${13} /><${MarkName} x=${x} /></button>`;
 /** ป้ายในหน้าวัน */
 export const MarkPill = ({ x }) => html`<button class="holpill mkp" style=${tint(MARK[x.kind][1])} onClick=${() => edit(x)}><${MarkIcon} k=${x.kind} /><${MarkName} x=${x} />${isSub(x) && html`<small>${x.every ? 'Renews' : 'Runs out'}</small>`}</button>`;
 export const AddMark = ({ day, cls = 'btn soft mini' }) => html`<button class="${cls} addmk" onClick=${() => open('mark', { day })}><${Icon} n="plus" s=${16} />Special day</button>`;

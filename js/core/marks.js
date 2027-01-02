@@ -5,7 +5,7 @@ import { iso, parse, addDays, diffDays } from './dates.js';
 import { holiday } from './holidays.js';
 
 /** [ชื่อ, สี] */
-export const MARK = { off: ['Day off', 'rose'], rest: ['Vacation leave', 'mint'], sick: ['Sick leave', 'peach'], sub: ['App subscription', 'lilac'] };
+export const MARK = { off: ['Day off', 'rose'], rest: ['Vacation leave', 'mint'], sick: ['Sick leave', 'peach'], sub: ['App expiry', 'lilac'] };
 export const isSub = x => x.kind === 'sub';
 export const markName = x => x.name || MARK[x.kind][0];
 /** เลื่อนทีละ n เดือน วันที่ 31 ในเดือนสั้นให้เป็นวันสุดท้ายของเดือน */
