@@ -25,6 +25,7 @@ import { Album } from '../components/postcard.js';
 import { HabitsWeek } from './habits.js';
 import { Seg, Snail, HolIcon, petal } from '../components/ui.js';
 import { Icon } from '../components/icons.js';
+import { PlanSide, MealPills } from './food.js';
 
 const colorOfDay = d => MOODS[S.journal[d]?.mood]?.[1];
 
@@ -45,7 +46,7 @@ function Day() {
   const kids = winsOf(d).length, a = 140 + sum * 70 + (done.length ? 40 : 0) + (skipped.length ? 40 : 0), b = 200 + habits().length * 72, fh = 180, gh = 270;
   const [left, right] = d > S.day ? ['', ''] : [[a + fh - b - gh, feel, good], [a - b - fh - gh, '', html`${feel}${good}`], [a + fh + gh - b, html`${feel}${good}`, '']].map(([n, l, r]) => [n * (n < 0 ? l ? 1 : 2.500 : r ? 1 : 2.500), l, r]).sort((x, y) => Math.abs(x[0]) - Math.abs(y[0]))[0].slice(1);
   return html`<${Banner} view="tasks" day=${d} /><div class="bcols"><div class="bcol"><section class="panel wants"><header><div><h2>${now ? 'To do today' : past ? 'The list of that day' : 'To do this day'}</h2>${sum > 0 && html`<p>${did ? `${did} of ${sum} done` : pl(sum, 'thing')}${skipped.length > 0 && html` · ${`${skipped.length} not done`}`}</p>`}</div>${now && open.length > 1 && html`<${PickButton} />`}</header>
-      <div class="mkrow">${hol && html`<span class="holpill"><${HolIcon} /><${U} t=${hol.name} /></span>`}${marksOn(d).map(x => html`<${MarkPill} key=${x.id} x=${x} />`)}<${AddMark} day=${d} /></div><${PickOne} />
+      <div class="mkrow">${hol && html`<span class="holpill"><${HolIcon} /><${U} t=${hol.name} /></span>`}${marksOn(d).map(x => html`<${MarkPill} key=${x.id} x=${x} />`)}<${MealPills} day=${d} /><${AddMark} day=${d} /></div><${PickOne} />
       ${plan.slots.length ? html`<${Agenda} day=${d} plan=${plan} />` : !done.length && !skipped.length && html`<p class="calm">${past ? 'A quiet day' : 'An open day'}</p>`}
       ${!past && html`<${AddRow} due=${d} />`}<${DayEnd} day=${d} done=${done} skipped=${skipped} /></section>
     ${left}</div><div class="bcol"><${HabitsWeek} key=${'h' + weekOf(d)[0]} day=${d} />${right}</div></div>
@@ -90,5 +91,5 @@ const VIEW = { list: Lists, today: Day, week: Week, month: Month, year: Year };
 /** ตะกร้า: วัน สัปดาห์ เดือน ปี ส่วน list คือหน้ารวมทุกเรื่อง เข้าจากลิงก์ ไม่มีแถบ */
 export function Plan() {
   const { zoom, zdir, pick, month } = S.ui, V = VIEW[zoom];
-  return html`${zoom === 'list' ? html`<${ToBaskets} />` : html`<${Lens} />`}<div class="zoomed ${zdir}" key=${zoom + (zoom === 'list' ? '' : zoom === 'today' ? pick : zoom === 'week' ? weekOf(pick)[0] : zoom === 'year' ? month.slice(0, 4) : month)}><${V} /></div>`;
+  return html`${zoom === 'list' ? html`<${ToBaskets} />` : html`<${PlanSide} at="plan" /><${Lens} />`}<div class="zoomed ${zdir}" key=${zoom + (zoom === 'list' ? '' : zoom === 'today' ? pick : zoom === 'week' ? weekOf(pick)[0] : zoom === 'year' ? month.slice(0, 4) : month)}><${V} /></div>`;
 }

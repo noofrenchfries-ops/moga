@@ -38,6 +38,7 @@ import { collect } from './core/play.js';
 import { settle, wantsToAsk, askedNow } from './core/ask.js';
 import { keepTime } from './core/stroll.js';
 import { RoutineDialog } from './components/daily.js';
+import { Food } from './views/food.js';
 import { MyGarden } from './views/garden.js';
 
 // ที่ต่าง ๆ ในโลกของ Moga: [ชื่อ, ความหมาย, ไอคอน, สี, หน้า] เพิ่มหน้าใหม่ใส่หนึ่งบรรทัดที่นี่
@@ -47,7 +48,7 @@ const PLACES = {
   work: ['Greenhouse', 'Day job', 'glass', 'mint', Work], // งานประจำ แยกขาดจากหน้าอื่น
 };
 // หน้าที่เข้าจากในหน้าอื่น ไม่อยู่ในเมนู: ค่าสุดท้ายคือเมนูที่สังกัด
-const INSIDE = { done: [...PLACES.tasks.slice(0, 4), Done, 'tasks'], organize: [...PLACES.tasks.slice(0, 4), Organize, 'tasks'], garden: ['Moga’s home', 'Outfits, garden and settings', 'home', 'peach', MyGarden, 'garden'] };
+const INSIDE = { food: ['Kitchen', 'Meals and shopping', 'basket', 'mint', Food, 'tasks'], done: [...PLACES.tasks.slice(0, 4), Done, 'tasks'], organize: [...PLACES.tasks.slice(0, 4), Organize, 'tasks'], garden: ['Moga’s home', 'Outfits, garden and settings', 'home', 'peach', MyGarden, 'garden'] };
 const VIEWS = { ...PLACES, ...INSIDE };
 const OLD = { calendar: 'month', upcoming: 'week' }; // ลิงก์ของเวอร์ชันก่อน
 const nav = v => { setUI({ bell: false, find: '', look: '', ...(v === 'tasks' && { zoom: 'today', zdir: '', pick: S.day, month: S.day.slice(0, 7) }) }); go(v); scrollTo(0, 0); };
@@ -78,6 +79,7 @@ function found(q) {
     ['Dreams', cut(all('goals'), g => has(g.name, g.why)).map(g => [g.id, g.name, g.year, () => open(g.kind === 'be' ? 'be' : 'goal', { id: g.id })])],
     ['Ideas', cut(all('ideas'), x => has(x.text, x.collection)).map(x => [x.id, x.text.split('\n')[0], x.collection, () => open('idea', { id: x.id })])],
     ['Clips', cut(all('clips'), c => has(c.title, c.caption, c.script, c.kind, S.channels[c.ch]?.name, ...['show', 'type'].map(k => S.channels[c.ch]?.[k + 's']?.find(v => v.id === c[k])?.name))).map(c => [c.id, c.title, S.channels[c.ch]?.name, () => open('clip', { id: c.id })])],
+    ['Dishes', cut(all('dishes'), x => has(x.name, ...x.items)).map(x => [x.id, x.name, '', () => open('dish', { id: x.id })])],
     ['Money', cut(all('bills'), b => has(b.name)).map(b => [b.id, b.name, baht(b.amount), () => open('bill', { id: b.id, month: monthOf(S.day) })])],
     ['Days', all('journal').filter(j => has(j.good, j.what, ...(j.wins || []).map(w => w.name))).sort((a, b) => b.id.localeCompare(a.id)).slice(0, 5).map(j => [j.id, [j.good, j.what, ...(j.wins || []).map(w => w.name)].filter(x => x?.trim()).join(', '), fmtShort(j.id), () => zoomTo('today', j.id)])],
   ].filter(g => g[1].length);
@@ -91,7 +93,7 @@ function Search() {
 function Topbar() {
   const v = S.ui.view, [name, what] = VIEWS[v], due = v === 'home' ? S.day : v === 'tasks' && S.ui.zoom === 'today' && S.ui.pick >= S.day ? S.ui.pick : '';
   return html`<header class="top"><div><h1>${name}</h1><p>${v === 'home' ? html`<span class="wide2">${fmtLong(S.day)}</span><span class="slim2">${DOW[parse(S.day).getDay()]} ${fmtShort(S.day)}</span>` : what}</p></div>${v === 'work' ? html`<span class="finder"></span><${LookButtons} /><button class="btn add" aria-label="Add work" onClick=${() => open('work')}><${Icon} n="plus" s=${20} /><span>Add work</span></button>` : html`<${Search} /><${LookButtons} /><${Bell} />
-    ${atClips() ? html`<button class="btn add" aria-label="Add a clip" onClick=${newClip}><${Icon} n="plus" s=${20} /><span>Add a clip</span></button>` : html`<button class="btn add" aria-label="Plant something new" onClick=${() => newTask({ due })}><${Icon} n="plus" s=${20} /><span>Plant something</span></button>`}`}<button class="me" aria-label="Moga’s home" onClick=${() => nav('garden')}><${Me} /></button></header>${S.failed && html`<div class="oops"><${SaveState} /></div>`}`;
+    ${v === 'food' ? html`<button class="btn add" aria-label="Add a dish" onClick=${() => open('dish')}><${Icon} n="plus" s=${20} /><span>Add a dish</span></button>` : atClips() ? html`<button class="btn add" aria-label="Add a clip" onClick=${newClip}><${Icon} n="plus" s=${20} /><span>Add a clip</span></button>` : html`<button class="btn add" aria-label="Plant something new" onClick=${() => newTask({ due })}><${Icon} n="plus" s=${20} /><span>Plant something</span></button>`}`}<button class="me" aria-label="Moga’s home" onClick=${() => nav('garden')}><${Me} /></button></header>${S.failed && html`<div class="oops"><${SaveState} /></div>`}`;
 }
 /** อยู่ฝั่งคอนเทนต์ของท้องฟ้า */
 const atClips = () => S.ui.view === 'ideas' && S.profile.prefs.skyTab === 'clips', newClip = () => open('clip', { ch: S.channels[S.ui.chan] ? S.ui.chan : '' });
@@ -105,7 +107,7 @@ function App() {
     const keys = e => {
       if (e.key === 'Escape' && (S.ui.bell || S.ui.find || S.ui.look)) return setUI({ bell: false, find: '', look: '' });
       if (e.target.closest('input,textarea,select,dialog') || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return;
-      if (e.code === 'KeyN') { e.preventDefault(); if (S.ui.view === 'work') return open('work'); if (atClips()) return newClip(); newTask({ due: S.ui.view === 'home' ? S.day : S.ui.view === 'tasks' && S.ui.zoom === 'today' ? S.ui.pick : '' }); }
+      if (e.code === 'KeyN') { e.preventDefault(); if (S.ui.view === 'work') return open('work'); if (atClips()) return newClip(); if (S.ui.view === 'food') return open('dish'); newTask({ due: S.ui.view === 'home' ? S.day : S.ui.view === 'tasks' && S.ui.zoom === 'today' ? S.ui.pick : '' }); }
       if (e.key === '/' && document.getElementById('search')) { e.preventDefault(); document.getElementById('search').focus(); }
     };
     const away = e => { if (!e.target.isConnected) return; if (S.ui.bell && !e.target.closest('.bell')) setUI({ bell: false }); if (S.ui.look && !e.target.closest('.looker')) setUI({ look: '' }); if (S.ui.find && !e.target.closest('.finder')) setUI({ find: '' }); };
