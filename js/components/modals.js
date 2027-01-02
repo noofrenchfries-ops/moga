@@ -25,6 +25,7 @@ import { PartForm } from './shows.js';
 import { Proud } from './pride.js';
 import { PaperPick, PaperView, lookOf, fontOf } from './papers.js';
 import { Breath } from './breath.js';
+import { BodyDay, PeriodForm } from './cycleform.js';
 import { MealForm, DishForm, NeedsForm, ShopForm } from './foodform.js';
 import { DebtForm, SalaryForm } from './debtform.js';
 import { ClipForm, ChannelForm, Archive } from './clipform.js';
@@ -171,5 +172,5 @@ function Win({ day, id, be = '' }) {
     ${be && html`<p class="hint tree7"><${Icon} n="sprout" s=${17} /><span><${U} t=${S.goals[be]?.name || ''} />${cue && html` · <${U} t=${cue} />`}</span></p>`}${!old && !be && html`<${Hints} list=${winNames().filter(n => !winsOf(day).some(w => w.name === n))} value=${x.name} on=${name => set({ name })} />`}<div class="fl">How many flowers? More flowers, bigger firefly<div class="lit5"><${Flowers} n=${x.rate} on=${rate => set({ rate })} /><${Fly} n=${x.rate} s=${64} /></div></div>${trees.length > 0 && !be && html`<div class="fl">A leaf for which tree?<div class="trees7" role="group" aria-label="Tree">${trees.map(g => html`<button type="button" key=${g.id} style=${tint(g.color)} aria-pressed=${x.be === g.id} onClick=${() => set({ be: x.be === g.id ? '' : g.id })}><${Icon} n="sprout" s=${16} /><${U} t=${g.name} /></button>`)}</div></div>`}
     ${old ? html`<${Foot} del=${() => removeWin(day, old)} ok=${ok} label="Save" />` : html`<${Again} ok=${ok} label="Keep it" run=${() => { save(); setX({ name: '', rate: 0, be }); document.getElementById('n-name').focus(); }} />`}</${Form}>`;
 }
-const ALL = { meal: MealForm, dish: DishForm, needs: NeedsForm, shopitem: ShopForm, part: PartForm, settle: Settle, mark: MarkForm, proud: Proud, breath: Breath, debt: DebtForm, salary: SalaryForm, clip: ClipForm, archive: Archive, channel: ChannelForm, work: WorkForm, leave: Leave, project: ProjectForm, job: JobForm, duties: JobCard, workdone: DoneWork, be: Be, grown: Grown, first: FirstStep, spend: Spend, daily: Daily, win: Win, wait: Wait, line: Line, tx: Tx, bill: Bill, goal: Goal, card: Card, stickers: Stickers, idea: Idea };
+const ALL = { bodyday: BodyDay, period: PeriodForm, meal: MealForm, dish: DishForm, needs: NeedsForm, shopitem: ShopForm, part: PartForm, settle: Settle, mark: MarkForm, proud: Proud, breath: Breath, debt: DebtForm, salary: SalaryForm, clip: ClipForm, archive: Archive, channel: ChannelForm, work: WorkForm, leave: Leave, project: ProjectForm, job: JobForm, duties: JobCard, workdone: DoneWork, be: Be, grown: Grown, first: FirstStep, spend: Spend, daily: Daily, win: Win, wait: Wait, line: Line, tx: Tx, bill: Bill, goal: Goal, card: Card, stickers: Stickers, idea: Idea };
 export const Modal = () => { const { type, ...x } = S.ui.modal, M = ALL[type]; return html`<${M} ...${x} />`; };

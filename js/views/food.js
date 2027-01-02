@@ -14,7 +14,7 @@ import { Icon } from '../components/icons.js';
 import { open } from '../components/modals.js';
 
 /** สลับระหว่างแผนกับอาหาร อยู่บนสุดของทั้งสองหน้า */
-export const PlanSide = ({ at }) => html`<${Seg} cls="side10" label="Plans or food" value=${at} options=${[['plan', 'My plans', 'list'], ['food', 'Kitchen', 'cart']]} on=${v => v === at ? 0 : v === 'food' ? go('food') : zoomTo('today', S.day)} />`;
+export const PlanSide = ({ at }) => html`<${Seg} cls="side10" label="Plans, food or self-care" value=${at} options=${[['plan', 'My plans', 'list'], ['food', 'Kitchen', 'cart'], ['cycle', 'Self-care', 'heart']]} on=${v => v === at ? 0 : v === 'food' || v === 'cycle' ? go(v) : zoomTo('today', S.day)} />`;
 const edit = (day, k) => () => open('meal', { day, k });
 
 function Table() {

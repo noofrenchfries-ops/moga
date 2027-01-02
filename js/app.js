@@ -29,15 +29,14 @@ import { Work } from './views/work.js';
 import { Modal, open } from './components/modals.js';
 import { billsSoon, monthOf, baht } from './core/money.js';
 import { applyLook, LookButtons } from './components/look.js';
-import { StrollChip } from './components/stroll.js';
 import { Cute } from './components/cute.js';
 import { AskDialog } from './components/ask.js';
 import { CardDialog } from './components/postcard.js';
 import { newCard, cardSeen } from './core/postcards.js';
 import { collect } from './core/play.js';
 import { settle, wantsToAsk, askedNow } from './core/ask.js';
-import { keepTime } from './core/stroll.js';
 import { RoutineDialog } from './components/daily.js';
+import { Cycle } from './views/cycle.js';
 import { Food } from './views/food.js';
 import { MyGarden } from './views/garden.js';
 
@@ -48,7 +47,7 @@ const PLACES = {
   work: ['Greenhouse', 'Day job', 'glass', 'mint', Work], // งานประจำ แยกขาดจากหน้าอื่น
 };
 // หน้าที่เข้าจากในหน้าอื่น ไม่อยู่ในเมนู: ค่าสุดท้ายคือเมนูที่สังกัด
-const INSIDE = { food: ['Kitchen', 'Meals and shopping', 'basket', 'mint', Food, 'tasks'], done: [...PLACES.tasks.slice(0, 4), Done, 'tasks'], organize: [...PLACES.tasks.slice(0, 4), Organize, 'tasks'], garden: ['Moga’s home', 'Outfits, garden and settings', 'home', 'peach', MyGarden, 'garden'] };
+const INSIDE = { cycle: ['Self-care', 'Your cycle and how you feel', 'basket', 'rose', Cycle, 'tasks'], food: ['Kitchen', 'Meals and shopping', 'basket', 'mint', Food, 'tasks'], done: [...PLACES.tasks.slice(0, 4), Done, 'tasks'], organize: [...PLACES.tasks.slice(0, 4), Organize, 'tasks'], garden: ['Moga’s home', 'Outfits, garden and settings', 'home', 'peach', MyGarden, 'garden'] };
 const VIEWS = { ...PLACES, ...INSIDE };
 const OLD = { calendar: 'month', upcoming: 'week' }; // ลิงก์ของเวอร์ชันก่อน
 const nav = v => { setUI({ bell: false, find: '', look: '', ...(v === 'tasks' && { zoom: 'today', zdir: '', pick: S.day, month: S.day.slice(0, 7) }) }); go(v); scrollTo(0, 0); };
@@ -93,7 +92,7 @@ function Search() {
 function Topbar() {
   const v = S.ui.view, [name, what] = VIEWS[v], due = v === 'home' ? S.day : v === 'tasks' && S.ui.zoom === 'today' && S.ui.pick >= S.day ? S.ui.pick : '';
   return html`<header class="top"><div><h1>${name}</h1><p>${v === 'home' ? html`<span class="wide2">${fmtLong(S.day)}</span><span class="slim2">${DOW[parse(S.day).getDay()]} ${fmtShort(S.day)}</span>` : what}</p></div>${v === 'work' ? html`<span class="finder"></span><${LookButtons} /><button class="btn add" aria-label="Add work" onClick=${() => open('work')}><${Icon} n="plus" s=${20} /><span>Add work</span></button>` : html`<${Search} /><${LookButtons} /><${Bell} />
-    ${v === 'food' ? html`<button class="btn add" aria-label="Add a dish" onClick=${() => open('dish')}><${Icon} n="plus" s=${20} /><span>Add a dish</span></button>` : atClips() ? html`<button class="btn add" aria-label="Add a clip" onClick=${newClip}><${Icon} n="plus" s=${20} /><span>Add a clip</span></button>` : html`<button class="btn add" aria-label="Plant something new" onClick=${() => newTask({ due })}><${Icon} n="plus" s=${20} /><span>Plant something</span></button>`}`}<button class="me" aria-label="Moga’s home" onClick=${() => nav('garden')}><${Me} /></button></header>${S.failed && html`<div class="oops"><${SaveState} /></div>`}`;
+    ${v === 'cycle' ? html`<button class="btn add" aria-label="Note today" onClick=${() => open('bodyday', { day: S.day })}><${Icon} n="plus" s=${20} /><span>Note today</span></button>` : v === 'food' ? html`<button class="btn add" aria-label="Add a dish" onClick=${() => open('dish')}><${Icon} n="plus" s=${20} /><span>Add a dish</span></button>` : atClips() ? html`<button class="btn add" aria-label="Add a clip" onClick=${newClip}><${Icon} n="plus" s=${20} /><span>Add a clip</span></button>` : html`<button class="btn add" aria-label="Plant something new" onClick=${() => newTask({ due })}><${Icon} n="plus" s=${20} /><span>Plant something</span></button>`}`}<button class="me" aria-label="Moga’s home" onClick=${() => nav('garden')}><${Me} /></button></header>${S.failed && html`<div class="oops"><${SaveState} /></div>`}`;
 }
 /** อยู่ฝั่งคอนเทนต์ของท้องฟ้า */
 const atClips = () => S.ui.view === 'ideas' && S.profile.prefs.skyTab === 'clips', newClip = () => open('clip', { ch: S.channels[S.ui.chan] ? S.ui.chan : '' });
@@ -107,7 +106,7 @@ function App() {
     const keys = e => {
       if (e.key === 'Escape' && (S.ui.bell || S.ui.find || S.ui.look)) return setUI({ bell: false, find: '', look: '' });
       if (e.target.closest('input,textarea,select,dialog') || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return;
-      if (e.code === 'KeyN') { e.preventDefault(); if (S.ui.view === 'work') return open('work'); if (atClips()) return newClip(); if (S.ui.view === 'food') return open('dish'); newTask({ due: S.ui.view === 'home' ? S.day : S.ui.view === 'tasks' && S.ui.zoom === 'today' ? S.ui.pick : '' }); }
+      if (e.code === 'KeyN') { e.preventDefault(); if (S.ui.view === 'work') return open('work'); if (atClips()) return newClip(); if (S.ui.view === 'cycle') return open('bodyday', { day: S.day }); if (S.ui.view === 'food') return open('dish'); newTask({ due: S.ui.view === 'home' ? S.day : S.ui.view === 'tasks' && S.ui.zoom === 'today' ? S.ui.pick : '' }); }
       if (e.key === '/' && document.getElementById('search')) { e.preventDefault(); document.getElementById('search').focus(); }
     };
     const away = e => { if (!e.target.isConnected) return; if (S.ui.bell && !e.target.closest('.bell')) setUI({ bell: false }); if (S.ui.look && !e.target.closest('.looker')) setUI({ look: '' }); if (S.ui.find && !e.target.closest('.finder')) setUI({ find: '' }); };
@@ -123,10 +122,10 @@ function App() {
     return () => clearTimeout(t);
   }, [S.mode, cardDay(), ui.view, !!ui.card]);
   useEffect(() => { if (S.mode !== 'loading') collect(); }); // Moga เดินต่อเองเมื่อทำได้หนึ่งอย่าง
-  applyMotion(); applyLook(); keepTime();
+  applyMotion(); applyLook();
   if (S.mode === 'loading') return html`<div class="loading"><svg viewBox="0 0 170 70" width="170" height="70" aria-hidden="true"><${Snail} x=${85} y=${60} /></svg><p>${S.slow ? 'Taking longer than usual to connect. Still trying' : 'Opening your garden…'}</p></div>`;
   const View = VIEWS[ui.view][4], page = VIEWS[ui.view][5] || ui.view, scene = atClips() ? 'clips' : page === 'money' && S.profile.prefs.moneyTab === 'long' && all('debts').length ? 'debts' : page;
-  return html`<${Sidebar} /><main class="v-${ui.view}" style=${tint(VIEWS[ui.view][3])}><${Topbar} /><${StrollChip} />${VIEW[ui.view] && ui.view !== 'tasks' && html`<${Banner} key=${scene} view=${scene} />`}<div class="page" key=${ui.view}><${View} /></div></main><${Tabs} />
+  return html`<${Sidebar} /><main class="v-${ui.view}" style=${tint(VIEWS[ui.view][3])}><${Topbar} />${VIEW[ui.view] && ui.view !== 'tasks' && html`<${Banner} key=${scene} view=${scene} />`}<div class="page" key=${ui.view}><${View} /></div></main><${Tabs} />
     ${ui.editor && html`<${Editor} key=${ui.editor.id || 'new'} />`}${ui.entity && html`<${EntityDialog} />`}${ui.modal && html`<${Modal} key=${ui.modal.type + (ui.modal.id || '')} />`}${ui.habit && html`<${HabitDialog} />`}${ui.routine && html`<${RoutineDialog} key=${ui.routine} />`}${ui.ask && html`<${AskDialog} />`}${ui.jar && html`<${JarDialog} />`}${ui.card && html`<${CardDialog} key=${ui.card.day} />`}${ui.levelUp && html`<${LevelUp} />`}${ui.gift && !ui.levelUp && html`<${GiftDialog} />`}<${Toasts} />`;
 }
 /** ไม่มีเน็ตและบัตรผ่านหมดอายุ: ยังเปิดสำเนาในเครื่องได้ */

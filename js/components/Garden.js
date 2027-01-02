@@ -4,7 +4,6 @@ import { useState, useRef } from '../vendor/preact.js';
 import { S, setUI, go, sortTasks } from '../core/store.js';
 import { pl } from '../core/dates.js';
 import { openOn, doneFor } from '../core/days.js';
-import { stroll, share } from '../core/stroll.js';
 import { habits, total, marked, entry, seeHabits } from '../core/habits.js';
 import { goalsOf, growth } from '../core/vision.js';
 import { levelInfo } from '../core/game.js';
@@ -94,7 +93,7 @@ export function Garden({ day = S.day }) {
   const on = id => DECOR.find(d => d.id === id).level <= level && !S.profile.hidden.includes(id);
   const bush = habits().slice(0, wide ? 12 : 6), H = 378;
   const x0 = 48, step = (w - 180) / Math.max(1, max), left = x0 + (w - 170 - step * show.length) / 2 - (wide ? 0 : 10);
-  const trip = now ? stroll() : null, mx = 54 + (trip ? share(trip) : pct) * (w - 215), moga = S.ui.moga;
+  const mx = 54 + pct * (w - 215), moga = S.ui.moga;
   const pour = () => { setRain(true); clearTimeout(drop.current); drop.current = setTimeout(() => setRain(false), 4500); };
   return html`<div class="scene ${sky} ${rain ? 'wet' : ''}" ref=${ref}><svg viewBox="0 0 ${w} ${H + DEPTH}" onClick=${e => walkTo(e, w)} role="group" aria-label="The garden, ${done.length} of ${pl(list.length, 'little thing')} in bloom">
     <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="var(--sky1)" /><stop offset="1" stop-color="var(--sky2)" /></linearGradient>
@@ -112,7 +111,7 @@ export function Garden({ day = S.day }) {
     <g fill="var(--soil2)" opacity=".35">${[.09, .23, .37, .52, .66, .79].map((k, i) => html`<ellipse cx=${w * k} cy=${i % 2 ? 327 : 300} rx=${7 + i % 3 * 2} ry=${3.4 + i % 2} />`)}</g><path d="M20 314H${w - 130}" stroke="var(--soil2)" stroke-width="3" stroke-dasharray="1 13" stroke-linecap="round" opacity=".7" />
     ${on('house') && D.house(w)}
     <g class="par" style="--k:7">${show.map((t, i) => html`<${Plant} key=${t.id} t=${t} x=${left + step * (i + .5)} y=${272} />`)}</g>
-    <${Moga} x=${mx} y=${322} pace=${trip?.on && !trip.done} mood=${trip ? trip.on && !trip.done ? 'walk' : 'rest' : !list.length || pct === 1 ? 'rest' : 'walk'} />
+    <${Moga} x=${mx} y=${322} mood=${!list.length || pct === 1 ? 'rest' : 'walk'} />
     ${now && giftReady() && html`<${Gift} x=${w * .5} y=${318} />`}
     ${(rain || (airy && mood === 'tired')) && html`<g clip-path="url(#land-g)"><g class="rain" stroke="#7cc3f2" stroke-width="3" stroke-linecap="round">${[...Array(26)].map((_, i) => html`<path style="animation-delay:${-i * .13}s" d="M${i * 137 % w} -10v13" />`)}</g></g>`}
     ${airy && html`<g clip-path="url(#land-g)"><${Weather} kind=${{ good: 'petal', great: 'petal', stressed: 'firefly' }[mood] || season()} w=${w} h=${H} /></g>`}
