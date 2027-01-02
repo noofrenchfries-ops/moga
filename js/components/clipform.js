@@ -19,6 +19,7 @@ export async function copyText(text, box) {
 /** ปิดด้วย X, Esc หรือแตะข้างนอก = เก็บให้เอง สคริปต์ที่พิมพ์ไว้จะไม่หาย */
 export function ClipForm({ id, ch = '', stage = 'idea', plan = '', title = '', script = '', idea = '' }) {
   const old = S.clips[id], one = channels().length === 1 ? channels()[0].id : '', first = old ? { ...old, stage: stageOf(old) } : { title, ch: ch || one, kind: '', stage, script, caption: '', tags: S.channels[ch || one]?.tags || '', link: '', plan, posted: '', up: {}, idea }, [x, setX] = useState({ ...first }), [miss, setMiss] = useState(false), box = useRef(), set = p => { setMiss(false); setX(v => ({ ...v, ...p })); };
+  // ช่องบทหรือโน้ตเอาออกตามที่เจ้าของขอ เหลือให้เห็นเฉพาะใบที่มีข้อความอยู่แล้ว (เช่นไอเดียหลายบรรทัดที่ทำเป็นคลิป) จะได้ไม่มีอะไรหาย
   const c = S.channels[x.ch], some = [x.title, x.script, x.caption].find(t => t.trim()), dirty = JSON.stringify(x) !== JSON.stringify(first), href = linkIn(x.link);
   const keep = () => { saveClip({ ...x, title: x.title.trim() || some.trim().split('\n')[0].slice(0, 80), kind: x.kind.trim(), tags: x.tags.trim(), link: x.link.trim() }, id); shut(); };
   const close = () => { if (dirty && some) keep(); else shut(); }, send = e => { e.preventDefault(); if (some) return keep(); setMiss(true); document.getElementById('c-title').focus(); };
@@ -30,8 +31,8 @@ export function ClipForm({ id, ch = '', stage = 'idea', plan = '', title = '', s
         ${x.stage === 'posted' ? html`<label>Posted on<${DatePick} id="c-posted" label="Posted on" need=${true} value=${x.posted || S.day} on=${posted => set({ posted })} /></label>` : html`<label>Plan to post on<${DatePick} id="c-plan" label="Plan to post on" none="No date" value=${x.plan} on=${plan => set({ plan })} /></label>`}
         <label>Style of clip (optional)<input id="c-kind" maxlength="40" autocomplete="off" placeholder="e.g. Review, tips, story" value=${x.kind} onInput=${e => set({ kind: e.target.value })} /></label><${Hints} list=${kinds()} value=${x.kind} on=${kind => set({ kind })} />
         ${x.stage === 'posted' && html`<label>Link to the clip<input id="c-link" type="url" inputmode="url" maxlength="600" autocomplete="off" placeholder="https://" value=${x.link} onInput=${e => set({ link: e.target.value })} /></label>${href && html`<a class="link" href=${href} target="_blank" rel="noopener noreferrer">Open the clip</a>`}`}</div>
-      <div><label>Script or notes<textarea id="c-script" rows="7" maxlength="12000" placeholder="Opening line, what to say, shots to take" value=${x.script} onInput=${e => set({ script: e.target.value })}></textarea></label>
-        <label>Caption<textarea id="c-cap" rows="4" maxlength="5000" value=${x.caption} onInput=${e => set({ caption: e.target.value })}></textarea></label>
+      <div>${first.script && html`<label>Script or notes<textarea id="c-script" rows="7" maxlength="12000" placeholder="Opening line, what to say, shots to take" value=${x.script} onInput=${e => set({ script: e.target.value })}></textarea></label>`}
+        <label>Caption<textarea id="c-cap" rows=${first.script ? 4 : 8} maxlength="5000" value=${x.caption} onInput=${e => set({ caption: e.target.value })}></textarea></label>
         <label>Hashtags<textarea id="c-tags" rows="2" maxlength="1000" placeholder="#example" value=${x.tags} onInput=${e => set({ tags: e.target.value })}></textarea></label>
         <button type="button" class="btn soft copy10" disabled=${!fullCaption(x)} onClick=${() => copyText(fullCaption(x), box.current)}><${Icon} n="copy" s=${17} />Copy caption and hashtags</button></div></div>
     <${Foot} del=${old && (() => removeClip(id))} ok=${some} label=${old ? 'Save' : 'Add'} /></form></${Dialog}>`;
