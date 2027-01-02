@@ -35,7 +35,7 @@ export function DishForm({ id, name = '' }) {
 export function NeedsForm({ days }) {
   const list = needsOf(days), [off, setOff] = useState(() => new Set(list.filter(x => x.listed || x.have).map(x => x.key))), n = list.length - off.size, flip = k => setOff(v => { const s = new Set(v); s.has(k) ? s.delete(k) : s.add(k); return s; });
   const save = () => { const buy = list.filter(x => !off.has(x.key)); if (buy.length) addShop(buy.map(x => x.text.replace(/,/g, ' ')).join('\n')); keepHave(list.filter(x => off.has(x.key) && !x.listed).map(x => x.key), buy.map(x => x.key)); toast(`${buy.length} added to the shopping list`); };
-  return html`<${Form} title="What do we need to buy?" submit=${save}><div class="ned9"><p class="hint">Untick what you already have. It stays unticked next time.</p><ul>${list.map(x => html`<li key=${x.key}><label class=${off.has(x.key) ? 'off9' : ''}><input type="checkbox" disabled=${x.listed} checked=${!off.has(x.key)} onChange=${() => flip(x.key)} /><span><b><${U} t=${x.text} /></b><small>${x.listed ? 'Already on the list' : html`<${U} t=${x.from.join(', ')} />`}</small></span></label></li>`)}</ul></div>
+  return html`<${Form} title="What do we need to buy?" submit=${save}><div class="ned9"><p class="hint">Untick what you already have. It stays unticked next time.</p><ul>${list.map(x => html`<li key=${x.key}><label class=${off.has(x.key) ? 'hav9' : ''}><input type="checkbox" disabled=${x.listed} checked=${!off.has(x.key)} onChange=${() => flip(x.key)} /><span><b><${U} t=${x.text} /></b><small>${x.listed ? 'Already on the list' : html`<${U} t=${x.from.join(', ')} />`}</small></span></label></li>`)}</ul></div>
     <${Foot} ok=${n > 0} label=${`Add ${n}`} /></${Form}>`;
 }
 export function ShopForm({ id }) {

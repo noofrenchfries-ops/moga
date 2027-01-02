@@ -14,6 +14,7 @@ import { heroCls, lineOf, thingsOf, viewNow } from '../core/view.js';
 import { TodayCard, FeelCard, GoodCard } from '../components/today.js';
 import { GiftWalk } from '../components/gift.js';
 import { AskPanel } from '../components/ask.js';
+import { CalmCard } from '../components/breath.js';
 import { StrollCard } from '../components/stroll.js';
 import { Empty, HolIcon } from '../components/ui.js';
 
@@ -26,5 +27,5 @@ export function Home() {
     ${all('tasks').some(t => t.sample) && html`<p class="note">Your garden has samples in it. <button class="link" onClick=${removeSamples}>Remove all samples</button></p>`}
     <div class="duo"><${FeelCard} /><${StrollCard} /></div><${Glances} />
     ${none && html`<section class="panel"><${Empty} title="Start with one small thing" text="Plant it in Baskets, or play with samples first. One click removes them." action="Add samples" run=${addSamples} /></section>`}
-    <div class="cols dayc"><${TodayCard} /><${GoodCard} /></div><div class="duo pair2"><${AskPanel} /><${GiftWalk} /></div><${BigTree} /><${Countdowns} />`;
+    <div class="cols dayc"><${TodayCard} /><${GoodCard} /></div><div class="duo pair2"><${AskPanel} /><${GiftWalk} /></div><${CalmCard} /><${BigTree} /><${Countdowns} />`;
 }
