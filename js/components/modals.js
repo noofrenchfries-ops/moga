@@ -37,11 +37,11 @@ import { WAIT } from '../art/wait.js';
 const shut = () => setUI({ modal: null });
 export const open = (type, x = {}) => setUI({ modal: { type, ...x } });
 export const Swatches = ({ value, on }) => html`<div class="fl">Color<div class="swatches" role="group" aria-label="Choose a color">${Object.entries(COLORS).map(([k, c]) => html`<button type="button" style=${tint(k)} aria-label=${c[2]} title=${c[2]} aria-pressed=${k === value} onClick=${() => on(k)}>${k === value && html`<${Icon} n="check" />`}</button>`)}</div></div>`;
-export const Foot = ({ del, ok, label }) => html`<footer>${del && html`<button type="button" class="btn danger first" onClick=${() => { shut(); del(); }}>Delete</button>`}<button type="button" class="btn soft" onClick=${shut}>Cancel</button><button class="btn ${ok ? '' : 'dim'}">${label}</button></footer>`;
+export const Foot = ({ del, ok, label, done = shut }) => html`<footer>${del && html`<button type="button" class="btn danger first" onClick=${() => { done(); del(); }}>Delete</button>`}<button type="button" class="btn soft" onClick=${done}>Cancel</button><button class="btn ${ok ? '' : 'dim'}">${label}</button></footer>`;
 /** ปุ่มบันทึกกดได้เสมอ ถ้ายังกรอกไม่ครบจะบอกและพาไปที่ช่องนั้น */
-export function Form({ title, submit, children, pick, task }) {
-  const [miss, setMiss] = useState(false), send = e => { e.preventDefault(); if (submit() !== false) return shut(); setMiss(true); [...e.currentTarget.querySelectorAll('input:not([type=range]), textarea')].find(x => !x.value.trim())?.focus(); };
-  return html`<${Dialog} label=${title} cls=${pick ? 'card pick7' : 'card'} close=${shut}><form noValidate onSubmit=${send} onInput=${() => miss && setMiss(false)}>${pick ? html`<${Head7} task=${task} close=${shut} />` : html`<h2>${title}</h2>`}${miss && html`<p class="hint warn" role="alert">Something is still empty. Fill it in first.</p>`}${children}</form></${Dialog}>`;
+export function Form({ title, submit, children, pick, task, done = shut }) {
+  const [miss, setMiss] = useState(false), send = e => { e.preventDefault(); if (submit() !== false) return done(); setMiss(true); [...e.currentTarget.querySelectorAll('input:not([type=range]), textarea')].find(x => !x.value.trim())?.focus(); };
+  return html`<${Dialog} label=${title} cls=${pick ? 'card pick7' : 'card'} close=${done}><form noValidate onSubmit=${send} onInput=${() => miss && setMiss(false)}>${pick ? html`<${Head7} task=${task} close=${shut} />` : html`<h2>${title}</h2>`}${miss && html`<p class="hint warn" role="alert">Something is still empty. Fill it in first.</p>`}${children}</form></${Dialog}>`;
 }
 
 /** ตัวเลขเงินที่วิ่งไปหาค่าใหม่ */
