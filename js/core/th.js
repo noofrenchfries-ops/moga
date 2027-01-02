@@ -1,5 +1,7 @@
 // คำแปลไทย: ข้อความตรงตัว (TH) และข้อความที่มีตัวเลขหรือชื่อแทรก (RULES)
 export const TH = {
+  Overview: 'ภาพรวม',
+  "Pick a day": "เลือกวัน", "Whole month": "ดูทั้งเดือน", "One day at a time": "ดูทีละวัน", "Nothing noted today yet.": "วันนี้ยังไม่ได้จดอะไร", "Nothing noted on this day.": "ไม่ได้จดอะไรไว้ในวันนี้",
   "Drag to resize": "ลากเพื่อย่อขยาย", "Level up": "เลื่อนเลเวล",
   // ยอดรูด
   "Cash I really have": "เงินสดเหลือจริง", "Every bill is paid": "จ่ายบิลครบแล้ว", "Charged, not paid yet": "ยอดรูด ยังไม่ได้จ่าย", "Not taken from your cash": "ยังไม่หักจากเงินสด", "Comes out of your cash right away": "หักจากเงินสดเลย", "Goes to the charged total. Your cash stays the same": "ไปรวมในยอดรูด เงินสดไม่ลด", "Pay off": "เคลียร์ยอด", "Pay off what I charged": "เคลียร์ยอดรูด", "How do you want to clear it?": "เคลียร์แบบไหน", "Paid in cash": "จ่ายเงินสดแล้ว", "Add to a debt": "ยกไปเป็นงวดหนี้", "Which debt": "หนี้ก้อนไหน", "Which month": "งวดเดือนไหน", "Charged": "ยอดรูด", "Your cash goes down by this much. It is not counted as new spending.": "เงินสดจะลดลงเท่านี้ และไม่นับเป็นรายจ่ายซ้ำ", "No debts on the list yet. Add one in the yearly view first.": "ยังไม่มีหนี้ในรายการ เพิ่มได้ในหน้าทั้งปี", "Cleared this month": "เคลียร์แล้วเดือนนี้", "Move it": "ยกไปเลย", "Paid on": "จ่ายวันที่", "If you noted the things when you bought them, noting the repayment counts them twice. Use Paid in the charged box instead.": "ถ้าจดไว้ตั้งแต่ตอนซื้อแล้ว การจดตอนจ่ายคืนจะทำให้ยอดนับซ้ำ ให้กดเคลียร์ยอดในช่องยอดรูดแทน",

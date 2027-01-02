@@ -95,7 +95,7 @@ function Topbar() {
 }
 /** อยู่ฝั่งคอนเทนต์ของท้องฟ้า */
 const atClips = () => S.ui.view === 'ideas' && S.profile.prefs.skyTab === 'clips', newClip = () => open('clip', { ch: S.channels[S.ui.chan] ? S.ui.chan : '' });
-const Tabs = () => html`<nav class="tabs" aria-label="Bottom menu">${Object.entries(PLACES).map(([k, [name, what, icon, c]]) => html`<button aria-current=${here(k)} style=${tint(c)} onClick=${() => nav(k)}><i><${Cute} n=${icon} s=${36} /></i>${name}<small>${k === 'tasks' ? 'Plans' : k === 'ideas' ? 'Ideas' : what}</small></button>`)}</nav>`;
+const Tabs = () => html`<nav class="tabs" aria-label="Bottom menu">${Object.entries(PLACES).map(([k, [name, what, icon, c]]) => html`<button aria-current=${here(k)} style=${tint(c)} onClick=${() => nav(k)}><i><${Cute} n=${icon} s=${36} /></i>${name}<small>${k === 'tasks' ? 'Plans' : k === 'ideas' ? 'Ideas' : k === 'home' ? 'Overview' : what}</small></button>`)}</nav>`;
 
 function App() {
   const [, bump] = useState(0), ui = S.ui;
