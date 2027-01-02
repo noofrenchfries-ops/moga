@@ -77,7 +77,7 @@ function found(q) {
     ['Little things', cut(all('tasks'), t => has(t.title, t.notes, S.categories[t.categoryId]?.name, tr(S.categories[t.categoryId]?.name), S.goals[t.goalId]?.name)).map(t => [t.id, t.title, t.status === 'done' ? 'In bloom' : t.due ? relDay(t.due) : 'In a basket', () => openTask(t.id)])],
     ['Dreams', cut(all('goals'), g => has(g.name, g.why)).map(g => [g.id, g.name, g.year, () => open(g.kind === 'be' ? 'be' : 'goal', { id: g.id })])],
     ['Ideas', cut(all('ideas'), x => has(x.text, x.collection)).map(x => [x.id, x.text.split('\n')[0], x.collection, () => open('idea', { id: x.id })])],
-    ['Clips', cut(all('clips'), c => has(c.title, c.caption, c.script, c.kind, S.channels[c.ch]?.name)).map(c => [c.id, c.title, S.channels[c.ch]?.name, () => open('clip', { id: c.id })])],
+    ['Clips', cut(all('clips'), c => has(c.title, c.caption, c.script, c.kind, S.channels[c.ch]?.name, ...['show', 'type'].map(k => S.channels[c.ch]?.[k + 's']?.find(v => v.id === c[k])?.name))).map(c => [c.id, c.title, S.channels[c.ch]?.name, () => open('clip', { id: c.id })])],
     ['Money', cut(all('bills'), b => has(b.name)).map(b => [b.id, b.name, baht(b.amount), () => open('bill', { id: b.id, month: monthOf(S.day) })])],
     ['Days', all('journal').filter(j => has(j.good, j.what, ...(j.wins || []).map(w => w.name))).sort((a, b) => b.id.localeCompare(a.id)).slice(0, 5).map(j => [j.id, [j.good, j.what, ...(j.wins || []).map(w => w.name)].filter(x => x?.trim()).join(', '), fmtShort(j.id), () => zoomTo('today', j.id)])],
   ].filter(g => g[1].length);
